@@ -8,6 +8,7 @@
 #include "ui_paint_internal.h"
 #include "ui_widget_internal.h"
 #include "ui_capture_internal.h"
+#include "ui_error_internal.h"
 #include "log/log.h"
 #include <assert.h>
 #include <math.h>
@@ -128,6 +129,62 @@ void ui_section_end(UISection *section) {
   ui_pop_id();
 }
 
+/* Lo stato di scorrimento e' una cache limitata, non un elenco che cresce per
+   tutta la sessione: un host con molte viste (o con id derivati dai dati)
+   supera presto MAX_UI_SCROLL_SCOPES aree distinte. Prima, oltre il limite,
+   ogni nuovo id restava senza stato, in silenzio: l'area non scorreva piu'.
+   Si ricicla lo stato visto meno di recente, mai uno gia' usato in questo
+   frame (uno scope aperto ne conserva l'indice) ne' uno in trascinamento.
+   L'area riciclata riparte da offset 0, come un'area nuova. */
+static int find_or_create_scroll_state(UIContext *ctx, const char *key) {
+  UIPanelsState *panels_view=ui_state_panels(ctx);
+  UIFrameState *frame_view=ui_state_frame(ctx);
+  UINavigationState *navigation_view=ui_state_navigation(ctx);
+
+  for (int i = 0; i < panels_view->g_scroll_state_count; ++i)
+    if (strcmp(panels_view->g_scroll_states[i].id, key) == 0) {
+      panels_view->g_scroll_states[i].last_seen_frame = frame_view->g_ui_frame_serial;
+      return i;
+    }
+  if (!ui_valid_id(key)) return -1;
+  int index = -1;
+  if (panels_view->g_scroll_state_count < MAX_UI_SCROLL_SCOPES) {
+    index = panels_view->g_scroll_state_count++;
+  } else {
+    for (int i = 0; i < panels_view->g_scroll_state_count; ++i) {
+      const UIScrollState *candidate = &panels_view->g_scroll_states[i];
+      if (candidate->dragging || candidate->last_seen_frame == frame_view->g_ui_frame_serial)
+        continue;
+      if (index < 0 || candidate->last_seen_frame < panels_view->g_scroll_states[index].last_seen_frame)
+        index = i;
+    }
+    if (index < 0) {
+      /* Piu' di MAX_UI_SCROLL_SCOPES aree nello stesso frame: l'area resta
+         senza stato (non scorre) e l'errore e' visibile all'host. */
+      ui_report_error(ctx, UI_ERROR_LIMIT, UI_OPERATION_SCROLL, key);
+      if (!panels_view->warned_scroll_capacity) {
+        LOG_WARN("UI: troppe aree di scorrimento simultanee (max %d) — id '%s' senza stato",
+                 MAX_UI_SCROLL_SCOPES, key);
+        panels_view->warned_scroll_capacity = true;
+      }
+      return -1;
+    }
+    /* La navigazione da tastiera del frame precedente conserva l'indice
+       dell'area che conteneva ogni widget: per lo stato riciclato quei
+       riferimenti appartengono all'area vecchia. Oggi non possono spostarla
+       (lo stato riparte con altezza 0), ma si azzerano perche' nessun
+       riferimento resti appeso a un'area diversa. */
+    for (int i = 0; i < navigation_view->nav_previous_count; ++i)
+      if (navigation_view->nav_previous[i].scroll_index == index)
+        navigation_view->nav_previous[i].scroll_index = -1;
+  }
+  UIScrollState *state = &panels_view->g_scroll_states[index];
+  memset(state, 0, sizeof(*state));
+  snprintf(state->id, sizeof(state->id), "%s", key);
+  state->last_seen_frame = frame_view->g_ui_frame_serial;
+  return index;
+}
+
 /* La rotellina scorre il pannello sotto il cursore. Non e' bloccata da un
    campo di testo con il focus altrove ne' da un bottone tenuto premuto:
    lo era prima (qualunque cattura), e dentro il file picker la lista non
@@ -142,13 +199,7 @@ UIScrollScope ui_scroll_begin(const char *id, UIRect viewport, float scale) {
   UIFrameState *frame_view=ui_state_frame(ctx);
 
   const char *key = ui_scoped_id(id);
-  int index = -1;
-  for (int i = 0; i < panels_view->g_scroll_state_count; ++i)
-    if (strcmp(panels_view->g_scroll_states[i].id, key) == 0) index = i;
-  if (index < 0 && ui_valid_id(key) && panels_view->g_scroll_state_count < MAX_UI_SCROLL_SCOPES) {
-    index = panels_view->g_scroll_state_count++;
-    snprintf(panels_view->g_scroll_states[index].id, sizeof(panels_view->g_scroll_states[index].id), "%s", key);
-  }
+  int index = find_or_create_scroll_state(ctx, key);
   UIScrollState *state = index >= 0 ? &panels_view->g_scroll_states[index] : NULL;
   float max_scroll = state ? fmaxf(0.0f, state->content_height - viewport.h) : 0.0f;
   if (state) {

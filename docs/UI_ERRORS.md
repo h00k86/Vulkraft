@@ -44,7 +44,8 @@ Copertura attuale:
 - buffer/capacità testo e argomenti delle opzioni dropdown non validi;
 - memoria insufficiente per le copie delle opzioni dropdown;
 - argomenti, limite voci/dichiarazioni/profondità e allocazioni dei menu;
-- ID non valido e saturazione dello stack degli ID.
+- ID non valido e saturazione dello stack degli ID;
+- più di 32 aree di scorrimento nello stesso frame (`UI_OPERATION_SCROLL`).
 
 Un `false` di un widget può indicare semplicemente assenza di interazione;
 non costituisce da solo un errore. La diagnostica è persistente: dopo averla

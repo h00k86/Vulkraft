@@ -12,5 +12,6 @@ typedef struct {
   bool g_section_default_open;
   bool warned_section_capacity;
   bool warned_panel_capacity;
+  bool warned_scroll_capacity;
 } UIPanelsState;
 UIPanelsState *ui_state_panels(UIContext *ctx);

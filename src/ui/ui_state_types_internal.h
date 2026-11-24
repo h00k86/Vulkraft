@@ -29,6 +29,7 @@ typedef struct {
   char id[UI_ID_CAPACITY];
   float offset, content_height, viewport_height, drag_grab;
   bool dragging, wheel_consumed, thumb_hovered;
+  unsigned long long last_seen_frame;
 } UIScrollState;
 typedef struct {
   char id[UI_ID_CAPACITY];

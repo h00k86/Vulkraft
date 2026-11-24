@@ -132,6 +132,66 @@ static void scrolling(void) {
   CHECK(ui_context_destroy(c));
   #undef SCROLL
 }
+/* Scroll state is a bounded cache (MAX_UI_SCROLL_SCOPES = 32): a session that
+ * visits more distinct areas than that keeps scrolling in every area it shows.
+ * Least recent areas are recycled, never one already used in this frame; more
+ * than 32 areas in one frame report UI_ERROR_LIMIT/UI_OPERATION_SCROLL. */
+static void scroll_area(const char *id) {
+  UIScrollScope scroll=ui_scroll_begin(id,(UIRect){10,10,300,80},1);
+  for(int n=0;n<8;++n) { char row[48]; snprintf(row,sizeof(row),"%s-row%d",id,n); button(row,scroll.layout.cursor_y,false); scroll.layout.cursor_y+=40; }
+  ui_scroll_end(&scroll);
+}
+static void wheel_frame(const char *id) {
+  UIFrameInput f={.width=640,.height=480,.mouse_x=50,.mouse_y=40,.delta_time=.016f,.scroll_delta=-1};
+  CHECK(ui_begin_frame_input(&f)); scroll_area(id); ui_end_frame();
+}
+static float scroll_offset(const char *id) {
+  UIScrollDiagnostics d; CHECK(ui_scroll_get_diagnostics(id,&d)); return d.offset;
+}
+static void scroll_capacity(void) {
+  UIContext *c=context(); char id[32];
+  /* 40 areas, one after the other: every one scrolls (before: from the 33rd on, none did). */
+  for(int i=0;i<40;++i) {
+    snprintf(id,sizeof(id),"area%d",i);
+    begin(NULL,0); scroll_area(id); ui_end_frame();   /* first frame measures the content */
+    wheel_frame(id); CHECK(scroll_offset(id)>0);
+  }
+  CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  /* The 8 least recent areas were recycled; the last 32 keep their offsets. */
+  UIScrollDiagnostics d;
+  for(int i=0;i<40;++i) { snprintf(id,sizeof(id),"area%d",i); CHECK(ui_scroll_get_diagnostics(id,&d)==(i>=8)); if(i>=8) CHECK(d.offset>0); }
+  /* A recycled area comes back as a new one: offset 0, and it scrolls again. */
+  begin(NULL,0); scroll_area("area0"); ui_end_frame(); CHECK(scroll_offset("area0")==0);
+  wheel_frame("area0"); CHECK(scroll_offset("area0")>0);
+  CHECK(!ui_scroll_get_diagnostics("area8",&d));   /* area8 was the least recent one */
+  /* 33 areas in the same frame: none of the 32 already used is taken; the 33rd
+   * has no state (does not scroll) and the limit is reported. */
+  begin(NULL,0);
+  for(int i=0;i<33;++i) { snprintf(id,sizeof(id),"frame%d",i); scroll_area(id); }
+  ui_end_frame();
+  UIErrorInfo error=ui_context_error(c);
+  CHECK(error.code==UI_ERROR_LIMIT&&error.operation==UI_OPERATION_SCROLL&&!strcmp(error.widget_id,"frame32"));
+  for(int i=0;i<32;++i) { snprintf(id,sizeof(id),"frame%d",i); CHECK(ui_scroll_get_diagnostics(id,&d)); }
+  CHECK(!ui_scroll_get_diagnostics("frame32",&d));
+  ui_context_clear_error(c);
+  begin(NULL,0); scroll_area("frame32"); ui_end_frame();   /* next frame: recycled normally */
+  wheel_frame("frame32"); CHECK(scroll_offset("frame32")>0&&ui_context_error(c).code==UI_ERROR_NONE);
+  CHECK(ui_context_destroy(c));
+  /* Keyboard reveal across a recycle: the previous frame's focused widget
+   * belonged to the area whose state is taken over. The new area starts at
+   * offset 0 and is not moved. (Behavioural check only: a recycled state also
+   * starts with no content height, so the stale reference could not move it
+   * today; the core drops that reference anyway so it never dangles.) */
+  c=context();
+  begin(NULL,0); for(int i=0;i<32;++i) { snprintf(id,sizeof(id),"kb%d",i); scroll_area(id); } ui_end_frame();
+  InputKeyEvent e=key(PLATFORM_KEY_TAB,PLATFORM_MOD_SHIFT);
+  begin(&e,1); for(int i=0;i<32;++i) { snprintf(id,sizeof(id),"kb%d",i); scroll_area(id); } ui_end_frame();
+  focus("kb31-row7"); CHECK(scroll_offset("kb31")>0);
+  /* kb31 disappears; "fresh" is submitted last, so kb31's state is the only one free. */
+  begin(NULL,0); for(int i=0;i<31;++i) { snprintf(id,sizeof(id),"kb%d",i); scroll_area(id); } scroll_area("fresh"); ui_end_frame();
+  CHECK(!ui_scroll_get_diagnostics("kb31",&d)&&scroll_offset("fresh")==0);
+  CHECK(ui_context_destroy(c));
+}
 static void nested_modals(void) {
   UIContext *c=context(); bool outer=false,inner=false; float x,y,w,h;
   #define NESTED() do { if(button("launch",20,false)) outer=true; \
@@ -358,8 +418,8 @@ static void numeric_presentation(void) {
   CHECK(ui_context_destroy(c));
 }
 int main(void) {
-  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); label_policy(); input_modality(); editors_cancel_dialog();
+  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
   CHECK(clips==0&&quads>0);
-  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, contexts)");
+  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, contexts)");
   return 0;
 }

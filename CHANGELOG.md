@@ -9,6 +9,14 @@
   tabella non si svuotava mai: un host i cui identificatori cambiavano col
   contesto la riempiva e i sottomenu nuovi non si aprivano più.
 - Sottomenu vivi contemporaneamente: da 16 a 64.
+- Lo stato delle aree di scorrimento è una cache limitata (32 aree), non più un
+  elenco che cresce per tutta la sessione. Prima, dalla 33ª area distinta in
+  poi, ogni nuovo id restava senza stato e in silenzio: l'area non scorreva
+  più. Ora si ricicla l'area vista meno di recente, mai una già usata nel frame
+  corrente né una in trascinamento; l'area riciclata riparte da offset 0. Più
+  di 32 aree nello stesso frame segnalano `UI_ERROR_LIMIT` con il nuovo
+  `UI_OPERATION_SCROLL`, in coda all'enum: ricompilare core e consumatori.
+  Vedere [UI_SCOPE_CLIPS.md](docs/UI_SCOPE_CLIPS.md#capacità-delle-aree-di-scorrimento).
 
 ## UIFramework 0.8.0 / GraphicsApp 0.10.0
 

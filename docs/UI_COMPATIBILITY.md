@@ -121,6 +121,14 @@ sorgenti esplicite. Il nuovo editor condivide cache/focus dei campi testo; le
 scorciatoie dei campi monoriga non cambiano. Dentro il solo editor multilinea Tab
 inserisce un tab e Shift+Tab cambia widget. Vedere [UI_TEXT_EDITOR.md](UI_TEXT_EDITOR.md).
 
+## Non rilasciato: aree di scorrimento
+
+`UI_OPERATION_SCROLL` è aggiunto in coda all'enum degli errori e lo stato
+interno delle aree cambia dimensione: ricompilare core e consumatori. Nessuna
+firma cambia. Un'area la cui posizione era stata riciclata riparte da offset 0
+(prima, oltre la 32ª area distinta, non scorreva affatto). Gli host che
+generavano id per aggirare il limite possono tornare a id semantici.
+
 ## Migrazione a 0.8.0
 
 `UIFilePickerRequest` aggiunge campi in coda: lista di suffissi, estensione

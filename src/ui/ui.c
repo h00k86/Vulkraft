@@ -415,6 +415,8 @@ UIErrorCode ui_begin_frame_input_status(const UIFrameInput *input) {
       ui_state_buttons(ui_ctx())->ui_states[i].last_seen_frame = 0;
     for (int i = 0; i < ui_state_panels(ui_ctx())->g_section_state_count; ++i)
       ui_state_panels(ui_ctx())->g_section_states[i].last_seen_frame = 0;
+    for (int i = 0; i < ui_state_panels(ui_ctx())->g_scroll_state_count; ++i)
+      ui_state_panels(ui_ctx())->g_scroll_states[i].last_seen_frame = 0;
   }
   ui_state_ids(ui_ctx())->g_scoped_id_buffer_index = 0;
   ui_state_frame(ui_ctx())->g_scroll_consumed = false;

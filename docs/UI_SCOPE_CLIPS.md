@@ -46,3 +46,26 @@ Verifiche completate: 24 test, 21 anche con ASan/UBSan; build debug, release e
 headless senza warning. Vulkan con draw list: 30 frame, resize, cambio VSync e
 starter senza errori di validazione. LeakSanitizer e picker interattivo Vulkan
 non verificati.
+
+## Capacità delle aree di scorrimento
+
+Ogni contesto conserva la posizione di al massimo 32 aree distinte
+(`MAX_UI_SCROLL_SCOPES`). È una cache, non un limite per sessione:
+
+- un id già noto ritrova la propria posizione;
+- un id nuovo prende uno slot libero oppure ricicla l'area vista meno di
+  recente; non ricicla mai un'area già usata nel frame corrente (uno scope
+  aperto ne conserva l'indice) né una con la scrollbar in trascinamento;
+- l'area riciclata riparte da offset 0. Se l'host la ripresenta, è come nuova;
+- con più di 32 aree nello stesso frame, la 33ª resta senza stato (non scorre,
+  `max_scroll` 0), il contesto registra `UI_ERROR_LIMIT` con
+  `UI_OPERATION_SCROLL` e il log avvisa una sola volta.
+
+Prima di questa correzione gli stati non venivano mai liberati: dalla 33ª area
+distinta della sessione ogni nuovo id restava senza stato, senza errore né
+avviso. Un host con molte viste, o con id derivati dai dati, perdeva lo
+scorrimento delle aree aperte per ultime.
+
+Test: `scroll_capacity` in `tests/ui_navigation_test.c` (40 aree in sequenza,
+riciclo, ritorno di un'area riciclata, 33 aree nello stesso frame, focus da
+tastiera dell'area riciclata). Sul codice precedente fallisce alla 33ª area.
