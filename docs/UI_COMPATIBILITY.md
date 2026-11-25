@@ -129,6 +129,14 @@ firma cambia. Un'area la cui posizione era stata riciclata riparte da offset 0
 (prima, oltre la 32ª area distinta, non scorreva affatto). Gli host che
 generavano id per aggirare il limite possono tornare a id semantici.
 
+## Non rilasciato: intestazioni comprimibili
+
+`UI_OPERATION_COLLAPSIBLE_HEADER` è aggiunto in coda all'enum degli errori, dopo
+`UI_OPERATION_SCROLL`, e lo stato interno dei pannelli cambia dimensione:
+ricompilare core e consumatori. Nessuna firma cambia. Un'intestazione il cui
+stato era stato riciclato torna espansa, che è il suo stato predefinito (prima,
+oltre la 64ª intestazione distinta, non si comprimeva affatto).
+
 ## Migrazione a 0.8.0
 
 `UIFilePickerRequest` aggiunge campi in coda: lista di suffissi, estensione

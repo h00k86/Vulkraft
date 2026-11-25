@@ -45,7 +45,9 @@ Copertura attuale:
 - memoria insufficiente per le copie delle opzioni dropdown;
 - argomenti, limite voci/dichiarazioni/profondità e allocazioni dei menu;
 - ID non valido e saturazione dello stack degli ID;
-- più di 32 aree di scorrimento nello stesso frame (`UI_OPERATION_SCROLL`).
+- più di 32 aree di scorrimento nello stesso frame (`UI_OPERATION_SCROLL`);
+- più di 64 intestazioni comprimibili nello stesso frame
+  (`UI_OPERATION_COLLAPSIBLE_HEADER`).
 
 Un `false` di un widget può indicare semplicemente assenza di interazione;
 non costituisce da solo un errore. La diagnostica è persistente: dopo averla

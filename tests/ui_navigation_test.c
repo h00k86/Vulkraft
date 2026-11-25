@@ -192,6 +192,43 @@ static void scroll_capacity(void) {
   CHECK(!ui_scroll_get_diagnostics("kb31",&d)&&scroll_offset("fresh")==0);
   CHECK(ui_context_destroy(c));
 }
+/* Collapsible-header state is a bounded cache (MAX_UI_PANELS = 64): a session
+ * that shows more distinct headers than that can still collapse every header it
+ * shows (before: from the 65th distinct id on, a click did nothing). */
+static bool header_frame(const char *id,bool down) {
+  UIFrameInput f={.width=640,.height=480,.mouse_x=30,.mouse_y=30,.mouse_down=down,.delta_time=.016f};
+  CHECK(ui_begin_frame_input(&f)); bool expanded=ui_collapsible_header(id,id,font,20,20,200,14); ui_end_frame();
+  return expanded;
+}
+static void header_capacity(void) {
+  UIContext *c=context(); char id[32];
+  /* 70 headers, one after the other: each one collapses with a click. */
+  for(int i=0;i<70;++i) {
+    snprintf(id,sizeof(id),"header%d",i);
+    CHECK(header_frame(id,false)); header_frame(id,true); header_frame(id,false);
+    CHECK(!header_frame(id,false));
+  }
+  CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  /* The last 64 are still collapsed, all checked in one frame. */
+  begin(NULL,0);
+  for(int i=6;i<70;++i) { snprintf(id,sizeof(id),"header%d",i); CHECK(!ui_collapsible_header(id,id,font,20,20,200,14)); }
+  ui_end_frame(); CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  /* The 6 least recent were recycled: header0 comes back expanded and collapses again. */
+  CHECK(header_frame("header0",false)); header_frame("header0",true); header_frame("header0",false);
+  CHECK(!header_frame("header0",false));
+  /* 65 headers in the same frame: the 65th has no state (expanded, cannot
+   * collapse) and the limit is reported; none of the 64 already used is taken. */
+  begin(NULL,0);
+  for(int i=0;i<65;++i) { snprintf(id,sizeof(id),"same%d",i); CHECK(ui_collapsible_header(id,id,font,20,20+i,200,14)); }
+  ui_end_frame();
+  UIErrorInfo error=ui_context_error(c);
+  CHECK(error.code==UI_ERROR_LIMIT&&error.operation==UI_OPERATION_COLLAPSIBLE_HEADER&&!strcmp(error.widget_id,"same64"));
+  ui_context_clear_error(c);
+  /* Next frame, on its own: recycled normally, collapses. */
+  CHECK(header_frame("same64",false)); header_frame("same64",true); header_frame("same64",false);
+  CHECK(!header_frame("same64",false)&&ui_context_error(c).code==UI_ERROR_NONE);
+  CHECK(ui_context_destroy(c));
+}
 static void nested_modals(void) {
   UIContext *c=context(); bool outer=false,inner=false; float x,y,w,h;
   #define NESTED() do { if(button("launch",20,false)) outer=true; \
@@ -418,8 +455,8 @@ static void numeric_presentation(void) {
   CHECK(ui_context_destroy(c));
 }
 int main(void) {
-  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
+  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
   CHECK(clips==0&&quads>0);
-  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, contexts)");
+  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, contexts)");
   return 0;
 }

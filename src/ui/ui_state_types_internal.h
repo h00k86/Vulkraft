@@ -59,6 +59,7 @@ typedef struct {
 typedef struct {
   char id[UI_ID_CAPACITY];
   bool collapsed;
+  unsigned long long last_seen_frame;
 } UIPanelState;
 typedef struct {
   char id[UI_ID_CAPACITY], label[64], submenu_id[UI_ID_CAPACITY], shortcut[32];

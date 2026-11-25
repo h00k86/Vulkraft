@@ -367,32 +367,52 @@ void ui_panel_end(UIPanel *panel) {
   }
 }
 
-/* Collapsible headers share the panel registry and compose public buttons. */
+/* Collapsible headers share the panel registry and compose public buttons.
+ * The registry is a bounded cache (MAX_UI_PANELS): when it is full, the
+ * least recently seen header is recycled, never one already shown in this
+ * frame; a recycled header comes back expanded, its default. More than
+ * MAX_UI_PANELS headers in one frame: the extra ones have no state (always
+ * expanded) and the limit is reported. Before, the registry only grew: from
+ * the 65th distinct id of a session on, headers could no longer collapse. */
 static UIPanelState *find_or_create_panel_state(const char *id) {
-  UIPanelsState *panels_view=ui_state_panels(ui_panels_context());
+  UIContext *ctx=ui_panels_context();
+  UIPanelsState *panels_view=ui_state_panels(ctx);
+  UIFrameState *frame_view=ui_state_frame(ctx);
 
   if (!ui_valid_id(id)) return NULL;
   for (int i = 0; i < panels_view->panel_state_count; i++) {
-    if (strcmp(panels_view->panel_states[i].id, id) == 0)
+    if (strcmp(panels_view->panel_states[i].id, id) == 0) {
+      panels_view->panel_states[i].last_seen_frame = frame_view->g_ui_frame_serial;
       return &panels_view->panel_states[i];
+    }
   }
+  UIPanelState *s = NULL;
   if (panels_view->panel_state_count < MAX_UI_PANELS) {
-    UIPanelState *s = &panels_view->panel_states[panels_view->panel_state_count++];
-    strncpy(s->id, id, sizeof(s->id) - 1);
-    s->id[sizeof(s->id) - 1] = '\0';
-    s->collapsed = false; // default: sempre espanso, comportamento di
-                          // sempre finché non lo comprimi tu esplicitamente
-    return s;
+    s = &panels_view->panel_states[panels_view->panel_state_count++];
+  } else {
+    for (int i = 0; i < panels_view->panel_state_count; ++i) {
+      UIPanelState *candidate = &panels_view->panel_states[i];
+      if (candidate->last_seen_frame == frame_view->g_ui_frame_serial)
+        continue;
+      if (!s || candidate->last_seen_frame < s->last_seen_frame)
+        s = candidate;
+    }
   }
-
-  if (!panels_view->warned_panel_capacity) {
-    LOG_ERROR("ui_collapsible_header: pool esaurito (max %d) — pannelli "
-              "oltre questo numero non si comprimeranno più, id ignorato: "
-              "'%s'",
-              MAX_UI_PANELS, id);
-    panels_view->warned_panel_capacity = true;
+  if (!s) {
+    ui_report_error(ctx, UI_ERROR_LIMIT, UI_OPERATION_COLLAPSIBLE_HEADER, id);
+    if (!panels_view->warned_panel_capacity) {
+      LOG_WARN("ui_collapsible_header: troppe intestazioni nello stesso frame "
+               "(max %d) — quelle in più restano espanse, id '%s'",
+               MAX_UI_PANELS, id);
+      panels_view->warned_panel_capacity = true;
+    }
+    return NULL;
   }
-  return NULL;
+  memset(s, 0, sizeof(*s));
+  snprintf(s->id, sizeof(s->id), "%s", id);
+  s->collapsed = false; // default: sempre espanso finché non lo comprimi tu
+  s->last_seen_frame = frame_view->g_ui_frame_serial;
+  return s;
 }
 
 // Intestazione di pannello comprimibile: un bottone a tutta larghezza

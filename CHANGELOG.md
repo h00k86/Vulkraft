@@ -17,6 +17,15 @@
   di 32 aree nello stesso frame segnalano `UI_ERROR_LIMIT` con il nuovo
   `UI_OPERATION_SCROLL`, in coda all'enum: ricompilare core e consumatori.
   Vedere [UI_SCOPE_CLIPS.md](docs/UI_SCOPE_CLIPS.md#capacità-delle-aree-di-scorrimento).
+- Lo stato delle intestazioni comprimibili (`ui_collapsible_header`) è una
+  cache limitata (64 intestazioni), con la stessa regola delle aree di
+  scorrimento. Prima, dalla 65ª intestazione distinta di una sessione in poi,
+  il clic non la comprimeva più (con un solo errore nel log). Ora si ricicla
+  l'intestazione vista meno di recente, mai una già mostrata nel frame
+  corrente; quella riciclata torna espansa. Più di 64 intestazioni nello
+  stesso frame segnalano `UI_ERROR_LIMIT` con il nuovo
+  `UI_OPERATION_COLLAPSIBLE_HEADER`, in coda all'enum: ricompilare core e
+  consumatori.
 
 ## UIFramework 0.8.0 / GraphicsApp 0.10.0
 
