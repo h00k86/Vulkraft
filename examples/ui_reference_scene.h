@@ -18,6 +18,10 @@ typedef struct {
   int radio_choice;
   char password[128];
   bool checked,dialog,light,layout_demo;
+  /* Table demo: the scene owns rows, order, widths and selection. */
+  UITableColumn asset_columns[3];
+  UITableSort asset_sort;
+  int asset_order[12],asset_selection;
 } UIReferenceScene;
 void ui_reference_init(UIReferenceScene *scene);
 void ui_reference_draw(UIReferenceScene *scene,Font *font,float width,float height,const char *root);

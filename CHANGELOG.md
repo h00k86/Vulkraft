@@ -2,6 +2,14 @@
 
 ## Non rilasciato
 
+- Nuovo widget `ui_table`: colonne con intestazione, ordinamento richiesto al
+  clic (l'host ordina i dati), larghezze ridimensionabili dal bordo con minimo,
+  allineamento a destra, selezione singola con mouse e tastiera, scroll
+  verticale. Le celle sono chieste all'host solo per le righe visibili, fino a
+  1.000.000 di righe. Esempio nel tab "Tabella" della scena di riferimento.
+  Aggiunge `UI_OPERATION_TABLE` in coda all'enum degli errori e il sorgente
+  `src/ui/ui_table.c`: ricompilare core e consumatori e aggiungerlo agli import
+  con liste di sorgenti esplicite.
 - Picker: se la conferma non può restituire un percorso (file evidenziato
   rimosso nel frattempo, o buffer di uscita troppo corto) il picker resta
   aperto e mostra il motivo ("File non trovato" o "Percorso troppo lungo").

@@ -337,6 +337,58 @@ I bottoni visibili sono stop Tab aggiuntivi; gli ID devono essere univoci per
 nodo e stabili tra frame. I puntatori sono presi in prestito solo per la chiamata.
 Le azioni sono facoltative: `ui_tree` conserva il comportamento precedente.
 
+## Tabella
+
+```c
+static const char *cell(void *user, int row, int column, char *scratch, size_t size) {
+    const Asset *asset = &((const Asset *)user)[row];
+    if (column == 0) return asset->name;            /* stringa dell'host */
+    snprintf(scratch, size, "%d KiB", asset->kib);  /* oppure testo formattato */
+    return scratch;
+}
+
+UITableColumn columns[] = {
+    { .label = "Nome", .width = 220, .min_width = 80, .sortable = true },
+    { .label = "Dimensione", .width = 120, .align = UI_TABLE_ALIGN_RIGHT, .sortable = true },
+};
+UITableSort sort = { .column = 0 };
+UITableResult result = ui_table("assets", font, viewport, columns, 2,
+                                asset_count, cell, assets, &selected, &sort);
+if (result.sort_changed) { /* Ordinare assets e rimappare selected. */ }
+if (result.column_resized) { /* Facoltativo: salvare columns[i].width. */ }
+if (result.activated_index >= 0) { /* Aprire l'asset scelto. */ }
+```
+
+Righe, colonne, larghezze, ordinamento e selezione appartengono all'host. La
+tabella chiede il testo delle celle tramite `cell` e solo per le righe visibili:
+il costo di un frame dipende dal viewport, non dal numero di righe (massimo
+1.000.000, colonne massimo 32). Il testo restituito può essere dell'host o
+scritto in `scratch` (256 byte); vale fino alla chiamata successiva. NULL
+disegna una cella vuota. Gli indici di riga sono l'ordine di visualizzazione
+dell'host: la tabella non riordina mai i dati.
+
+Il clic su un'intestazione `sortable` aggiorna soltanto `*sort` (stessa colonna:
+inverte `descending`; altra colonna: crescente) e imposta `sort_changed`.
+L'host ordina le proprie righe e rimappa `selected`, ad esempio conservando
+l'identità dell'elemento scelto. Con `sort` NULL le intestazioni non ordinano.
+Il triangolo nell'intestazione indica colonna e verso correnti.
+
+Trascinare il bordo destro di un'intestazione cambia `columns[i].width`, mai
+sotto `min_width` (0 vale 24), e imposta `column_resized`. Una larghezza minore
+del minimo viene corretta all'ingresso, con lo stesso flag. L'ultima colonna
+occupa anche lo spazio rimasto; le colonne oltre il bordo destro vengono
+tagliate, senza scorrimento orizzontale. Allineamento `UI_TABLE_ALIGN_RIGHT`
+per numeri e dimensioni.
+
+Selezione singola, come la lista: un solo stop Tab, Su/Giù, PagSu/PagGiù e
+Home/End selezionano, Invio/Spazio restituiscono `activated_index`, il clic
+restituisce `clicked_index` anche su una riga già selezionata. La selezione da
+tastiera viene portata nel viewport. Un `selected` fuori intervallo diventa -1.
+Input non valido (ID, font, colonne, limiti, `cell` mancante con righe, `sort`
+fuori intervallo, area non più alta dell'intestazione) segnala `UI_ERROR_ARGUMENT` con
+`UI_OPERATION_TABLE` e non disegna nulla. Ordinamento da tastiera,
+multiselezione e scorrimento orizzontale non sono inclusi.
+
 ## RGBA e HSV (SDR)
 
 `UIColor` resta RGB lineare. Per l'alfa usare il nuovo `UIColorRGBA`, con alfa

@@ -159,6 +159,43 @@ UICollectionResult ui_tree_ex(const char *id,Font *font,UIRect bounds,
                                UITreeNode *nodes,int count,int *selected,
                                const UITreeOptions *options);
 
+/* Table: caller-owned rows, columns, selection and sort order. Rows are read
+ * through cell() only for the rows on screen, so large tables cost what is
+ * visible. Row indices are the caller's display order: the table never
+ * reorders data. A click on a sortable header only updates *sort (same column
+ * toggles descending, another column starts ascending) and sets sort_changed;
+ * the caller sorts its rows and remaps *selected. sort NULL disables sorting.
+ * Dragging a header's right edge changes columns[i].width (never below
+ * min_width; 0 means 24) and sets column_resized: keep widths to persist them.
+ * The last column also fills any width left over; columns past the right edge
+ * are clipped (no horizontal scroll). Single selection; one Tab stop;
+ * Up/Down/PageUp/PageDown/Home/End select, Enter/Space activate. Vertical
+ * scroll state belongs to the current context. At most 32 columns and
+ * 1000000 rows; invalid input reports UI_ERROR_ARGUMENT (UI_OPERATION_TABLE)
+ * and draws nothing. All result indices default to -1. */
+typedef enum { UI_TABLE_ALIGN_LEFT, UI_TABLE_ALIGN_RIGHT } UITableAlign;
+typedef struct {
+  const char *label;
+  float width, min_width;
+  UITableAlign align;
+  bool sortable;
+} UITableColumn;
+typedef struct { int column; bool descending; } UITableSort; /* column -1: unsorted */
+/* Return the cell text, either a string owned by the caller or scratch after
+ * writing into it. Borrowed until the next call; NULL draws an empty cell. */
+typedef const char *(*UITableCellFn)(void *user,int row,int column,
+                                     char *scratch,size_t scratch_size);
+typedef struct {
+  bool selection_changed,sort_changed,column_resized;
+  int activated_index,clicked_index;
+} UITableResult;
+#define UI_TABLE_MAX_COLUMNS 32
+#define UI_TABLE_MAX_ROWS 1000000
+UITableResult ui_table(const char *id,Font *font,UIRect bounds,
+                       UITableColumn *columns,int column_count,
+                       int row_count,UITableCellFn cell,void *user,
+                       int *selected,UITableSort *sort);
+
 /* Equal-width tabs; one Tab focus stop, arrows/Home/End select enabled tabs.
  * Caller owns selection and draws only the selected page. Invalid selection
  * selects the first enabled tab; all disabled yields -1. Maximum 64 tabs.

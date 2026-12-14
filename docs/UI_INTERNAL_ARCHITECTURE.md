@@ -117,6 +117,12 @@ Contratti e copertura in [UI_ERRORS.md](UI_ERRORS.md).
 accede soltanto ai domini buttons/panels/frame. Il modello delle righe e
 l'espansione non vengono copiati nel contesto.
 
+`ui_table.c` segue lo stesso schema per la tabella: un solo stop Tab, scroll
+canonico e celle richieste all'host solo per le righe visibili. Accede ai
+domini buttons/sliders/panels/frame: gli stati slider tengono il trascinamento
+dei bordi di colonna. I gesti dell'intestazione precedono lo scope di scroll,
+il cui clip di input li nasconderebbe.
+
 `ui_color_picker.c` conserva la composizione e le conversioni pure. Il modulo
 `ui_color_controls.c` contiene il pad e la memoria HSV per ID, con dominio
 `colors` dedicato e accesso esplicito a sliders/frame. Reset e distruzione

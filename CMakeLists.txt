@@ -26,7 +26,7 @@ if(GRAPHICS_APP_WITH_VULKAN)
   set(UI_WITH_PICKER ON)
 endif()
 add_library(ui_core STATIC src/ui/ui.c src/ui/ui_draw_list.c
-  src/ui/ui_theme.c src/ui/ui_collections.c src/ui/ui_color_controls.c src/ui/ui_color_picker.c src/ui/ui_progress.c src/ui/ui_navigation.c src/ui/ui_text_edit.c
+  src/ui/ui_theme.c src/ui/ui_collections.c src/ui/ui_table.c src/ui/ui_color_controls.c src/ui/ui_color_picker.c src/ui/ui_progress.c src/ui/ui_navigation.c src/ui/ui_text_edit.c
   src/ui/ui_layout.c src/ui/ui_properties.c src/ui/ui_panels.c
   src/ui/ui_capture.c src/ui/ui_menu.c src/ui/ui_dropdown.c src/ui/ui_modals.c
   src/ui/ui_buttons.c src/ui/ui_numeric_controls.c src/ui/ui_text_field.c src/ui/ui_text_editor.c)
@@ -95,6 +95,9 @@ if(BUILD_TESTING)
   add_executable(ui_text_editor_test tests/ui_text_editor_test.c)
   target_link_libraries(ui_text_editor_test PRIVATE ui_core)
   add_test(NAME multiline_editor COMMAND ui_text_editor_test)
+  add_executable(ui_table_test tests/ui_table_test.c)
+  target_link_libraries(ui_table_test PRIVATE ui_core)
+  add_test(NAME table COMMAND ui_table_test)
 
   add_executable(ui_text_edit_test tests/ui_text_edit_test.c)
   target_link_libraries(ui_text_edit_test PRIVATE ui_core)

@@ -20,6 +20,7 @@ ui_state_access = {'ui_buttons.c': {'frame', 'navigation', 'buttons', 'tooltip'}
                   'sliders',
                   'text_fields'},
  'ui_collections.c': {'buttons', 'panels', 'frame'},
+ 'ui_table.c': {'buttons', 'sliders', 'panels', 'frame'},
  'ui_color_controls.c': {'colors', 'sliders', 'frame'},
  'ui_dropdown.c': {'frame', 'navigation', 'dropdowns'},
  'ui_file_picker.c': {'render', 'picker'},
@@ -133,7 +134,7 @@ def test_includes_core(path, seen=None):
     return False
 
 for name in ('ui_navigation_test', 'ui_interaction_test', 'ui_tabs_splitter_test',
-             'ui_basic_widgets_test', 'ui_modal_focus_test', 'ui_text_edit_test', 'ui_text_editor_test', 'ui_text_edit_app_test',
+             'ui_basic_widgets_test', 'ui_modal_focus_test', 'ui_text_edit_test', 'ui_text_editor_test', 'ui_table_test', 'ui_text_edit_app_test',
              'ui_renderer_test', 'ui_frame_input_test', 'ui_draw_list_test',
              'config_editor_ui_test', 'config_editor_session_test', 'ui_color_picker_test', 'ui_state_contract_test',
              'ui_dropdown_storage_test', 'ui_navigation_batch_test', 'ui_menu_storage_test', 'ui_error_test', 'ui_session_test'):

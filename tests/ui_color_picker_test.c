@@ -106,6 +106,17 @@ int main(void) {
   draw_options(NULL); scene.component_tab=1; draw_options(NULL);
   scene.color_mode=1; draw_options(NULL);
   CHECK(scene.rgba.a==.65f&&scene.nodes[0].expanded);
+  /* Table tab: keyboard selection, then a caller-side sort keeps the asset. */
+  scene.component_tab=3; draw_options(NULL);
+  InputKeyEvent next=key(PLATFORM_KEY_TAB,0),down=key(PLATFORM_KEY_DOWN,0);
+  for(int n=0;n<100&&strcmp(ui_keyboard_focus_id(),"reference/assets/view");++n) draw_options(&next);
+  CHECK(!strcmp(ui_keyboard_focus_id(),"reference/assets/view"));
+  for(int n=0;n<8;++n) draw_options(&down);
+  CHECK(scene.asset_selection==7&&!strcmp(assets[scene.asset_order[7]].name,"nebbia.json"));
+  scene.asset_sort=(UITableSort){.column=2,.descending=true}; asset_sort(&scene);
+  CHECK(!strcmp(assets[scene.asset_order[0]].name,"cielo.ktx2"));
+  CHECK(!strcmp(assets[scene.asset_order[scene.asset_selection]].name,"nebbia.json"));
+  draw_options(NULL); CHECK(ui_context_error(c).code==UI_ERROR_NONE);
   CHECK(clips==0&&ui_context_destroy(c));
-  puts("Color picker: PASS (sRGB, presets, public drag start, integer presentation, exact edits, keyboard RGB, normalization, live accent, theme switch, reset)");
+  puts("Color picker: PASS (sRGB, presets, public drag start, integer presentation, exact edits, keyboard RGB, normalization, live accent, theme switch, reset, table tab)");
 }

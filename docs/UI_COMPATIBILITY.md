@@ -121,6 +121,14 @@ sorgenti esplicite. Il nuovo editor condivide cache/focus dei campi testo; le
 scorciatoie dei campi monoriga non cambiano. Dentro il solo editor multilinea Tab
 inserisce un tab e Shift+Tab cambia widget. Vedere [UI_TEXT_EDITOR.md](UI_TEXT_EDITOR.md).
 
+## Non rilasciato: tabella
+
+Aggiunte pubbliche: `ui_table` e i tipi `UITableColumn`, `UITableSort`,
+`UITableCellFn`, `UITableResult`, `UITableAlign`, con `UI_OPERATION_TABLE` in
+coda all'enum degli errori. Nessuna firma esistente cambia. Ricompilare core e
+consumatori; chi importa i sorgenti con una lista esplicita aggiunge
+`src/ui/ui_table.c`. Contratto in [UI_API.md](UI_API.md#tabella).
+
 ## Migrazione a 0.9.0
 
 Tutte le voci aggiungono valori in coda a `UIErrorOperation` e cambiano lo
