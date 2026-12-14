@@ -10,5 +10,7 @@ typedef struct {
   UIRect g_modal_rect;
   int g_modal_scope_depth;
   int g_modal_open_count_prev;
+  unsigned long long open_serial;
+  bool warned_modal_capacity;
 } UIModalsState;
 UIModalsState *ui_state_modals(UIContext *ctx);

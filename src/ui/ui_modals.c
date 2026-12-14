@@ -7,6 +7,7 @@
 #include "ui_widget_internal.h"
 #include "ui_paint_internal.h"
 #include "ui_navigation_internal.h"
+#include "ui_error_internal.h"
 #include "log/log.h"
 #include <math.h>
 #include <stdio.h>
@@ -41,6 +42,62 @@ void ui_modal_input_end_frame(void) {
   if (closed_stale_modal && !ui_any_modal_open() &&
       !ui_file_picker_capture_active())
     ui_modal_release_capture();
+}
+
+/* Lo stato delle modali e' una cache limitata (MAX_UI_MODALS): piena, si
+ * ricicla la modale vista meno di recente fra quelle chiuse. Mai una aperta,
+ * una gia' vista in questo frame, ne' una a cui la navigazione deve ancora
+ * tornare (modale corrente o modale di ritorno di una aperta). Oltre
+ * MAX_UI_MODALS modali non riciclabili la nuova resta senza stato: non
+ * possiede l'input, e il limite e' segnalato con UI_ERROR_LIMIT. */
+static bool ui_modal_state_pinned(const UIModalsState *modals,
+                                  const UINavigationState *nav,
+                                  const UIModalOpenState *m) {
+  if (m->wasOpen || m->scopeOpen || !strcmp(nav->nav_modal, m->id))
+    return true;
+  for (int i = 0; i < modals->g_modal_state_count; ++i)
+    if (modals->g_modal_states[i].wasOpen &&
+        !strcmp(modals->g_modal_states[i].return_modal, m->id))
+      return true;
+  return false;
+}
+
+static UIModalOpenState *ui_modal_state(const char *id) {
+  UIModalsState *modals_view=ui_state_modals(ui_overlay_context());
+  UIFrameState *frame_view=ui_state_frame(ui_overlay_context());
+  UINavigationState *nav=ui_state_navigation(ui_overlay_context());
+
+  for (int i = 0; i < modals_view->g_modal_state_count; ++i)
+    if (strcmp(modals_view->g_modal_states[i].id, id) == 0) {
+      modals_view->g_modal_states[i].last_seen_frame = frame_view->g_ui_frame_serial;
+      return &modals_view->g_modal_states[i];
+    }
+  UIModalOpenState *state = NULL;
+  if (modals_view->g_modal_state_count < MAX_UI_MODALS) {
+    state = &modals_view->g_modal_states[modals_view->g_modal_state_count++];
+  } else {
+    for (int i = 0; i < modals_view->g_modal_state_count; ++i) {
+      UIModalOpenState *candidate = &modals_view->g_modal_states[i];
+      if (candidate->last_seen_frame == frame_view->g_ui_frame_serial ||
+          ui_modal_state_pinned(modals_view, nav, candidate))
+        continue;
+      if (!state || candidate->last_seen_frame < state->last_seen_frame)
+        state = candidate;
+    }
+  }
+  if (!state) {
+    ui_report_error(ui_overlay_context(), UI_ERROR_LIMIT, UI_OPERATION_MODAL, id);
+    if (!modals_view->warned_modal_capacity) {
+      LOG_WARN("UI: troppe modali aperte o in uso (max %d) — id '%s' senza stato",
+               MAX_UI_MODALS, id);
+      modals_view->warned_modal_capacity = true;
+    }
+    return NULL;
+  }
+  memset(state, 0, sizeof(*state));
+  snprintf(state->id, sizeof(state->id), "%s", id);
+  state->last_seen_frame = frame_view->g_ui_frame_serial;
+  return state;
 }
 
 bool ui_any_modal_open(void) {
@@ -94,18 +151,7 @@ bool ui_modal_begin(const char *id, const char *title, Font *font,
   // Modale sopra popup: una lista aperta nel normale HUD viene chiusa QUANDO
   // il dialogo si apre. Non farlo a ogni frame: alcuni dialoghi contengono a
   // loro volta dropdown, che devono poter restare aperti dal frame seguente.
-  UIModalOpenState *modalState = NULL;
-  for (int i = 0; i < modals_view->g_modal_state_count; ++i) {
-    if (strcmp(modals_view->g_modal_states[i].id, id) == 0) {
-      modalState = &modals_view->g_modal_states[i];
-      break;
-    }
-  }
-  if (!modalState && modals_view->g_modal_state_count < MAX_UI_MODALS) {
-    modalState = &modals_view->g_modal_states[modals_view->g_modal_state_count++];
-    memset(modalState, 0, sizeof(*modalState));
-    strncpy(modalState->id, id, sizeof(modalState->id) - 1);
-  }
+  UIModalOpenState *modalState = ui_modal_state(id);
   if (!*is_open) {
     if (modalState) {
       modalState->wasOpen = false;
@@ -131,6 +177,7 @@ bool ui_modal_begin(const char *id, const char *title, Font *font,
   }
   if (modalState) {
     ui_nav_modal_enter(ui_overlay_context(), modalState);
+    if (!modalState->wasOpen) modalState->open_serial = ++modals_view->open_serial;
     modalState->wasOpen = true;
     modalState->submittedThisFrame = true;
     modalState->scopeOpen = true;

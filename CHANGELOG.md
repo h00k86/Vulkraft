@@ -26,6 +26,15 @@
   stesso frame segnalano `UI_ERROR_LIMIT` con il nuovo
   `UI_OPERATION_COLLAPSIBLE_HEADER`, in coda all'enum: ricompilare core e
   consumatori.
+- Lo stato delle modali è una cache limitata (16 modali), con la stessa regola.
+  Prima, dalla 17ª modale distinta di una sessione in poi, il dialogo non
+  aveva stato: era disegnato ma non possedeva l'input, quindi i widget dietro
+  restavano cliccabili. Ora si ricicla la modale chiusa vista meno di recente,
+  mai una aperta, una già vista nel frame corrente o una a cui la navigazione
+  deve ancora restituire il focus. Più di 16 modali aperte insieme segnalano
+  `UI_ERROR_LIMIT` con il nuovo `UI_OPERATION_MODAL`, in coda all'enum:
+  ricompilare core e consumatori. `active_modal_id` nella diagnostica
+  dell'input indica la modale aperta per ultima.
 
 ## UIFramework 0.8.0 / GraphicsApp 0.10.0
 

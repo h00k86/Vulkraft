@@ -50,6 +50,8 @@ typedef struct {
   char return_focus[UI_ID_CAPACITY], return_modal[UI_ID_CAPACITY];
   bool submittedThisFrame;
   bool scopeOpen; /* ui_modal_begin riuscito in questo frame, ui_modal_end non ancora chiamato */
+  unsigned long long last_seen_frame;
+  unsigned long long open_serial; /* ordine di apertura: la modale aperta per ultima e' in cima */
 } UIModalOpenState;
 typedef struct {
   char message[96];

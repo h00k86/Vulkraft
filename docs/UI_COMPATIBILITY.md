@@ -137,6 +137,16 @@ ricompilare core e consumatori. Nessuna firma cambia. Un'intestazione il cui
 stato era stato riciclato torna espansa, che è il suo stato predefinito (prima,
 oltre la 64ª intestazione distinta, non si comprimeva affatto).
 
+## Non rilasciato: modali
+
+`UI_OPERATION_MODAL` è aggiunto in coda all'enum degli errori, dopo
+`UI_OPERATION_COLLAPSIBLE_HEADER`, e lo stato interno delle modali cambia
+dimensione: ricompilare core e consumatori. Nessuna firma cambia. Prima, dalla
+17ª modale distinta di una sessione in poi, il dialogo veniva disegnato senza
+possedere l'input: i widget dietro restavano cliccabili e la tastiera non
+entrava nel dialogo. `UIInputDiagnostics.active_modal_id` indica ora la modale
+aperta per ultima, non quella registrata per ultima.
+
 ## Migrazione a 0.8.0
 
 `UIFilePickerRequest` aggiunge campi in coda: lista di suffissi, estensione

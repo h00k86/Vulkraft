@@ -264,11 +264,12 @@ bool ui_get_input_diagnostics(UIInputDiagnostics *out) {
         out->focused_widget_id = numeric_view->float_field_states[i].id;
         break;
       }
-  for (int i = modals_view->g_modal_state_count - 1; i >= 0; --i)
-    if (modals_view->g_modal_states[i].wasOpen) {
-      out->active_modal_id = modals_view->g_modal_states[i].id;
-      break;
-    }
+  const UIModalOpenState *top_modal = NULL;
+  for (int i = 0; i < modals_view->g_modal_state_count; ++i)
+    if (modals_view->g_modal_states[i].wasOpen &&
+        (!top_modal || modals_view->g_modal_states[i].open_serial > top_modal->open_serial))
+      top_modal = &modals_view->g_modal_states[i];
+  if (top_modal) out->active_modal_id = top_modal->id;
   for (int i = dropdowns_view->dropdown_state_count - 1; i >= 0; --i)
     if (dropdowns_view->dropdown_states[i].open) {
       out->open_dropdown_id = dropdowns_view->dropdown_states[i].id;

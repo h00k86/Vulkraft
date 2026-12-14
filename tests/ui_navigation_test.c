@@ -229,6 +229,60 @@ static void header_capacity(void) {
   CHECK(!header_frame("same64",false)&&ui_context_error(c).code==UI_ERROR_NONE);
   CHECK(ui_context_destroy(c));
 }
+/* Modal open-state is a bounded cache (MAX_UI_MODALS = 16): a session that
+ * opens more distinct modal ids than that still gets a working modal for each
+ * (before: from the 17th id on the dialog had no state, so it did not own the
+ * pointer and the widgets behind it stayed clickable). */
+static bool modal_frame(const char *id,bool *open,bool down,int *behind) {
+  UIFrameInput f={.width=640,.height=480,.mouse_x=30,.mouse_y=30,.mouse_down=down,.delta_time=.016f};
+  CHECK(ui_begin_frame_input(&f)); *behind+=button("behind",20,false);
+  bool shown=false; float x,y,w,h;
+  if(*open) { shown=ui_modal_begin(id,id,font,300,200,open,&x,&y,&w,&h); ui_modal_end(id,*open); }
+  ui_end_frame(); return shown;
+}
+static const char *active_modal(void) {
+  UIInputDiagnostics d; CHECK(ui_get_input_diagnostics(&d)); return d.active_modal_id?d.active_modal_id:"";
+}
+static void modal_capacity(void) {
+  UIContext *c=context(); char id[32]; int behind=0;
+  for(int i=0;i<20;++i) {
+    snprintf(id,sizeof(id),"dialog%d",i); bool open=true;
+    CHECK(modal_frame(id,&open,false,&behind)&&!strcmp(active_modal(),id));
+    /* A click on the widget behind the open dialog does not reach it. */
+    modal_frame(id,&open,true,&behind); modal_frame(id,&open,false,&behind);
+    CHECK(behind==0);
+    open=false; modal_frame(id,&open,false,&behind);
+    CHECK(!strcmp(active_modal(),""));
+  }
+  CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  /* A recycled slot opened on top of a dialog still open is the active one. */
+  bool outer=true,inner=false; float x,y,w,h;
+  for(int frame=0;frame<3;++frame) {
+    inner=frame>0; begin(NULL,0);
+    if(ui_modal_begin("dialog19","outer",font,400,300,&outer,&x,&y,&w,&h)) {
+      if(inner) { ui_modal_begin("dialog0","inner",font,200,100,&inner,&x,&y,&w,&h); ui_modal_end("dialog0",inner); }
+    }
+    ui_modal_end("dialog19",outer); ui_end_frame();
+    CHECK(!strcmp(active_modal(),inner?"dialog0":"dialog19"));
+  }
+  /* The background is reachable again once both are closed. */
+  outer=false; begin(NULL,0); ui_modal_begin("dialog19","outer",font,400,300,&outer,&x,&y,&w,&h); ui_modal_end("dialog19",outer); ui_end_frame();
+  CHECK(!strcmp(active_modal(),""));
+  bool open=false; modal_frame("x",&open,true,&behind); modal_frame("x",&open,false,&behind); CHECK(behind==1);
+  CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  /* 17 nested dialogs open at once: the 17th has no state and the limit is
+   * reported; none of the 16 open ones is taken from under it. */
+  bool stack[17]; for(int i=0;i<17;++i) stack[i]=true;
+  for(int frame=0;frame<2;++frame) {
+    begin(NULL,0); int depth=0;
+    for(;depth<17;++depth) { snprintf(id,sizeof(id),"stack%d",depth); if(!ui_modal_begin(id,id,font,300,200,&stack[depth],&x,&y,&w,&h)) break; }
+    for(int i=depth<17?depth:16;i>=0;--i) { snprintf(id,sizeof(id),"stack%d",i); ui_modal_end(id,stack[i]); }
+    ui_end_frame(); CHECK(!strcmp(active_modal(),"stack15"));
+  }
+  UIErrorInfo error=ui_context_error(c);
+  CHECK(error.code==UI_ERROR_LIMIT&&error.operation==UI_OPERATION_MODAL&&!strcmp(error.widget_id,"stack16"));
+  CHECK(ui_context_destroy(c));
+}
 static void nested_modals(void) {
   UIContext *c=context(); bool outer=false,inner=false; float x,y,w,h;
   #define NESTED() do { if(button("launch",20,false)) outer=true; \
@@ -455,8 +509,8 @@ static void numeric_presentation(void) {
   CHECK(ui_context_destroy(c));
 }
 int main(void) {
-  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
+  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); modal_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
   CHECK(clips==0&&quads>0);
-  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, contexts)");
+  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, modal capacity, contexts)");
   return 0;
 }

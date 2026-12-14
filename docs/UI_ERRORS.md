@@ -47,7 +47,9 @@ Copertura attuale:
 - ID non valido e saturazione dello stack degli ID;
 - più di 32 aree di scorrimento nello stesso frame (`UI_OPERATION_SCROLL`);
 - più di 64 intestazioni comprimibili nello stesso frame
-  (`UI_OPERATION_COLLAPSIBLE_HEADER`).
+  (`UI_OPERATION_COLLAPSIBLE_HEADER`);
+- più di 16 modali aperte, o ancora in uso dalla navigazione, insieme
+  (`UI_OPERATION_MODAL`).
 
 Un `false` di un widget può indicare semplicemente assenza di interazione;
 non costituisce da solo un errore. La diagnostica è persistente: dopo averla
