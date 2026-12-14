@@ -2,6 +2,20 @@
 
 ## Non rilasciato
 
+- Reference HTML dell'API in stile Javadoc: `make docs` (Doxygen) genera
+  `build/docs/html/index.html` dai commenti degli header pubblici di UI e
+  GraphicsApp, raggruppati per argomento, in italiano. Ogni funzione, tipo e
+  campo pubblico è documentato; `make docs` fallisce su qualsiasi avviso e la
+  validazione lo esegue quando Doxygen è installato. Le dichiarazioni non
+  cambiano: alcuni campi dichiarati insieme (`int a, b;`) sono ora su righe
+  separate, con identico layout in memoria.
+- Esempi piccoli e completi in `examples/basic/`, ognuno con la propria `main`
+  (`make examples`): finestra con un box, pulsanti, pannello di proprietà,
+  layout e scorrimento, modale di conferma, UI senza GraphicsApp. L'ultimo
+  viene eseguito da `make test`; tutti vengono compilati dalla validazione.
+- Corretto il commento di `ui_checkbox`: `scale` è la dimensione del testo in
+  pixel, non un fattore (con 1 la casella risulta quasi invisibile).
+
 - Nuovo controllo `ui_drag_float` e riga `ui_property_drag_float`: si trascina
   in orizzontale per cambiare il valore (soglia 3 px, senza deriva, limitato a
   min/max), un clic o Invio aprono la modifica testuale, Sinistra/Destra fanno

@@ -20,7 +20,7 @@ files = ['tools/finalize_ui_release.py', 'tools/check_ui_package.py', 'tests/ui_
          'include/platform/platform_fs.h', 'include/platform/platform_str.h',
          'include/math/types.h', 'include/log/log.h', 'include/backends/ui_sdl2.h',
          'backends/sdl2/ui_sdl2.c', 'backends/sdl2/ui_sdl2_input.c',
-         'examples/ui_standalone.c', 'examples/ui_sdl2.c', 'examples/ui_reference_scene.c',
+         'examples/ui_standalone.c', 'examples/basic/standalone_box.c', 'examples/ui_sdl2.c', 'examples/ui_reference_scene.c',
          'examples/ui_reference_scene.h', 'tests/ui_sdl2_test.c', 'tests/ui_state_contract_test.c', 'tests/ui_dropdown_storage_test.c', 'tests/ui_navigation_batch_test.c', 'tests/ui_menu_storage_test.c', 'tests/ui_error_test.c', 'tests/ui_session_test.c', 'tools/ui_benchmark_metrics.h', 'tests/ui_storage_alloc_probe.h', 'tests/ui_layout_modules_test.c', 'tests/ui_overlay_modules_test.c', 'tests/ui_navigation_test.c', 'tests/ui_navigation_module_test.c', 'tests/ui_tabs_splitter_test.c', 'tests/ui_basic_widgets_test.c', 'tests/ui_components_test.c', 'tests/ui_interaction_test.c', 'tests/ui_color_picker_test.c', 'tests/ui_text_edit_test.c', 'tests/ui_text_editor_test.c', 'tests/ui_table_test.c', 'tests/ui_drag_float_test.c', 'tests/ui_drag_float_doc_test.c', 'tools/extract_doc_examples.py', 'tests/ui_modal_focus_test.c', 'tests/ui_file_picker_test.c', 'tests/ui_text_edit_module_test.c',
          'assets/fonts/OpenSans-Italic.ttf', 'assets/fonts/OpenSans-OFL.txt',
          'examples/config_editor/example.cfgapp', 'examples/config_editor/document.c', 'examples/config_editor/document.h',

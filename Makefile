@@ -301,6 +301,26 @@ build/ui-reference-sdl2-$(BUILD).out: examples/ui_sdl2.c examples/ui_reference_s
 build/ui-reference-vulkan-$(BUILD)$(PLATFORM_SUFFIX).out: examples/main.c examples/ui_reference_vulkan.c examples/ui_reference_scene.c examples/ui_reference_scene.h $(LIB) shaders/vert.spv shaders/frag.spv
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c %.a,$^) $(PLATFORM_LIBS) -lvulkan -lm -o $@
 .PHONY: ui-reference-sdl2 ui-reference-vulkan
+# Small examples in examples/basic: one main each. GraphicsApp examples live
+# in build/ because the default resource root is the directory above it.
+BASIC_APP_EXAMPLES := hello_box button_counter property_panel layout_scroll confirm_modal
+BASIC_EXAMPLE_BINS := $(patsubst %,build/example-%.out,$(BASIC_APP_EXAMPLES)) build/example-standalone_box.out
+build/example-standalone_box.out: examples/basic/standalone_box.c $(UI_STANDALONE_LIB)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(UI_STANDALONE_LIB) -lm -o $@
+build/example-%.out: examples/basic/%.c $(LIB) shaders/vert.spv shaders/frag.spv
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(PLATFORM_LIBS) -lvulkan -lm -o $@
+.PHONY: examples test-example-standalone docs
+examples: $(BASIC_EXAMPLE_BINS)
+test-example-standalone: build/example-standalone_box.out
+	./build/example-standalone_box.out > build/example-standalone_box.log
+test: test-example-standalone
+# API reference (Doxygen): build/docs/html/index.html. Fails on any warning,
+# so every public declaration stays documented.
+docs:
+	@mkdir -p build/docs
+	doxygen docs/api/Doxyfile
+	@if [ -s build/docs/warnings.log ]; then cat build/docs/warnings.log; echo "docs: warnings above"; exit 1; fi
+	@echo "docs: build/docs/html/index.html"
 ui-reference-sdl2: build/ui-reference-sdl2-$(BUILD).out
 ui-reference-vulkan: build/ui-reference-vulkan-$(BUILD)$(PLATFORM_SUFFIX).out
 .PHONY: ui-package

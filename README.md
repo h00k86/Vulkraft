@@ -47,6 +47,25 @@ con input sintetico e backend simulato, senza GLFW/Vulkan. Produce anche
 è un modulo opzionale separato: `make ui-picker` produce la libreria aggiuntiva.
 Il [valore trascinabile](docs/UI_DRAG_FLOAT.md) ha una guida con esempi verificati.
 
+## Reference dell'API ed esempi
+
+`make docs` genera con Doxygen la reference HTML dell'API pubblica (UI e
+GraphicsApp) in `build/docs/html/index.html`: una pagina per argomento, con
+parametri, valori di ritorno e collegamenti agli esempi. Il target fallisce se
+una dichiarazione pubblica non è documentata.
+
+`make examples` compila i programmi di `examples/basic/` in
+`build/example-<nome>.out`:
+
+| Esempio | Cosa mostra |
+|---|---|
+| `hello_box.c` | Inizializzazione, finestra, un box con testo e pulsante |
+| `button_counter.c` | Pulsanti, stato dell'applicazione, ancoraggi, stili |
+| `property_panel.c` | Pannello di proprietà con i controlli più comuni |
+| `layout_scroll.c` | Righe, sezioni richiudibili, area scorrevole |
+| `confirm_modal.c` | Modale di conferma, anche alla chiusura della finestra |
+| `standalone_box.c` | Solo la UI, con un backend proprio, senza finestra |
+
 ## Da dove iniziare una nuova applicazione
 
 - `examples/main.c`: entrata del programma; imposta `app->title` e

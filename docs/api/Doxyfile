@@ -1,0 +1,54 @@
+# Reference HTML dell'API pubblica: make docs -> build/docs/html/index.html
+# Percorsi relativi alla radice del repository (make docs esegue da lì).
+PROJECT_NAME           = "GraphicsApp / UIFramework"
+PROJECT_BRIEF          = "Reference dell'API pubblica"
+OUTPUT_DIRECTORY       = build/docs
+OUTPUT_LANGUAGE        = Italian
+INPUT                  = docs/api/mainpage.md \
+                         include/ui/ui.h \
+                         include/ui/error.h \
+                         include/ui/version.h \
+                         include/ui/file_picker.h \
+                         include/ui/renderer.h \
+                         include/ui/draw_list.h \
+                         include/ui/app_adapter.h \
+                         include/app/application.h \
+                         include/app/resources.h \
+                         include/render/text_renderer.h \
+                         include/render/font.h \
+                         include/input/events.h \
+                         include/input/keyboard.h \
+                         include/math/types.h \
+                         include/text/anchor.h \
+                         include/text/font_types.h
+FILE_PATTERNS          = *.h *.c *.md
+USE_MDFILE_AS_MAINPAGE = docs/api/mainpage.md
+EXAMPLE_PATH           = examples/basic
+EXAMPLE_PATTERNS       = *.c
+STRIP_FROM_PATH        = include examples
+STRIP_FROM_INC_PATH    = include
+OPTIMIZE_OUTPUT_FOR_C  = YES
+DISTRIBUTE_GROUP_DOC   = YES
+JAVADOC_AUTOBRIEF      = YES
+TYPEDEF_HIDES_STRUCT   = YES
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = NO
+HIDE_UNDOC_MEMBERS     = NO
+SORT_MEMBER_DOCS       = NO
+SOURCE_BROWSER         = NO
+VERBATIM_HEADERS       = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_LOGFILE           = build/docs/warnings.log
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO

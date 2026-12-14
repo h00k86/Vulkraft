@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+import shutil
 import time
 from ui_version import read_version
 from app_package import read_version as read_app_version
@@ -61,8 +62,10 @@ def main():
     make = ['make', f'-j{args.jobs}']
     stages = [
         ('architecture', [sys.executable, 'tools/check_boundaries.py']),
+        # The API reference must build without warnings: every public declaration documented.
+        *([('api-docs', ['make', 'docs'])] if shutil.which('doxygen') else []),
         ('tests-debug', make + ['BUILD=debug', 'test', 'test-platform-sdl2', 'test-ui-sdl2', 'ui-reference-sdl2',
-                              'ui-reference-vulkan', 'config-editor-sdl2', 'config-editor-vulkan']),
+                              'ui-reference-vulkan', 'config-editor-sdl2', 'config-editor-vulkan', 'examples']),
         ('build-release', make + ['BUILD=release', 'ui-reference-sdl2', 'ui-reference-vulkan',
                                  'config-editor-sdl2', 'config-editor-vulkan', 'build/ui-benchmark.out', 'build/ui-editor-benchmark.out']),
         ('sanitizers', make + ['test-sanitize', 'test-platform-sdl2-sanitize', 'test-ui-sdl2-sanitize', 'test-benchmark-sanitize']),

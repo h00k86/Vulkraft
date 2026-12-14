@@ -1,20 +1,54 @@
+/**
+ * @file input/keyboard.h
+ * @brief Raccolta degli eventi da tastiera della finestra, un batch per frame.
+ *
+ * Una sola finestra, sul thread principale. app_run() registra e pubblica gli
+ * eventi da sé; queste funzioni servono a chi scrive un ciclo proprio o vuole
+ * leggere gli eventi del frame (per esempio per sapere se Shift è premuto).
+ */
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "platform/window.h"
-/* Single-window, main-thread input. Install before polling events; callbacks
- * installed later must chain to the callback returned by the platform. Unregister
- * restores the original callbacks, removing later wrappers as well. */
 #include "input/events.h"
+
+/** @addtogroup app
+ *  @{ */
+
+/**
+ * @brief Installa le callback da tastiera sulla finestra, prima del polling degli eventi.
+ *
+ * Callback installate dopo devono richiamare quella restituita dalla piattaforma.
+ * @param window Finestra.
+ */
 void input_keyboard_register(PlatformWindow *window);
+/**
+ * @brief Ripristina le callback originali, rimuovendo anche quelle installate dopo.
+ * @param window Finestra.
+ */
 void input_keyboard_unregister(PlatformWindow *window);
-/* Publish the queued batch once per UI frame. Unconsumed events expire on the
- * next frame, preventing keys typed without a focused editor from replaying. */
+/**
+ * @brief Pubblica gli eventi raccolti come batch del frame; una volta per frame UI.
+ *
+ * Gli eventi non consumati scadono al frame successivo, così un tasto premuto
+ * senza un campo attivo non viene ripetuto più tardi.
+ * @param window Finestra.
+ */
 void input_keyboard_begin_frame(PlatformWindow *window);
+/**
+ * @brief Eventi del frame corrente, compresi i rilasci.
+ * @param count Riceve il numero di eventi.
+ * @return Gli eventi, validi fino al prossimo input_keyboard_begin_frame().
+ */
 InputKeyEvent *input_keyboard_events(size_t *count);
-/* focus_lost remains true for each published frame while the registered window
- * is unfocused. Loss/gain in one batch cancels that whole batch. Registration
- * assumes initial focus until the platform reports otherwise. Prior callbacks
- * still receive all events, including those suppressed for UI input. */
+/**
+ * @brief Indica se la finestra è senza focus in questo frame.
+ *
+ * Perdita e ripresa del focus nello stesso batch annullano tutto il batch. Le
+ * callback precedenti ricevono comunque tutti gli eventi.
+ * @return true per ogni frame pubblicato mentre la finestra non ha il focus.
+ */
 bool input_keyboard_focus_lost(void);
+
+/** @} */

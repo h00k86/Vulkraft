@@ -69,7 +69,7 @@ for subtree in ('src', 'include', 'examples', 'backends'):
                 issues.append(f'{rel}: standalone backend/scene depends on app or private implementation')
         if rel.startswith(('src/ui/', 'include/ui/')) and re.search(r'#\s*include\s*[<"](?:SDL|backends/)', code):
             issues.append(f'{rel}: concrete SDL backend in UI core')
-        if rel == 'examples/ui_standalone.c':
+        if rel in ('examples/ui_standalone.c', 'examples/basic/standalone_box.c'):
             includes = re.findall(r'#\s*include\s*[<"]([^>"]+)', code)
             if any(name.endswith('.c') or '..' in name or
                    name.endswith(('_internal.h', '_private.h')) or
