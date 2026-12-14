@@ -121,7 +121,15 @@ sorgenti esplicite. Il nuovo editor condivide cache/focus dei campi testo; le
 scorciatoie dei campi monoriga non cambiano. Dentro il solo editor multilinea Tab
 inserisce un tab e Shift+Tab cambia widget. Vedere [UI_TEXT_EDITOR.md](UI_TEXT_EDITOR.md).
 
-## Non rilasciato: aree di scorrimento
+## Migrazione a 0.9.0
+
+Tutte le voci aggiungono valori in coda a `UIErrorOperation` e cambiano lo
+stato interno: ricompilare core, picker e consumatori. Nessuna firma cambia.
+I sottomenu inviati con `ui_menu_submit_submenu` restano validi finché l'host
+li ripete a ogni frame o finché la loro gerarchia è aperta; a menu chiusi quelli
+non ripetuti vengono ritirati (dettagli nel changelog).
+
+### Aree di scorrimento
 
 `UI_OPERATION_SCROLL` è aggiunto in coda all'enum degli errori e lo stato
 interno delle aree cambia dimensione: ricompilare core e consumatori. Nessuna
@@ -129,7 +137,7 @@ firma cambia. Un'area la cui posizione era stata riciclata riparte da offset 0
 (prima, oltre la 32ª area distinta, non scorreva affatto). Gli host che
 generavano id per aggirare il limite possono tornare a id semantici.
 
-## Non rilasciato: intestazioni comprimibili
+### Intestazioni comprimibili
 
 `UI_OPERATION_COLLAPSIBLE_HEADER` è aggiunto in coda all'enum degli errori, dopo
 `UI_OPERATION_SCROLL`, e lo stato interno dei pannelli cambia dimensione:
@@ -137,7 +145,7 @@ ricompilare core e consumatori. Nessuna firma cambia. Un'intestazione il cui
 stato era stato riciclato torna espansa, che è il suo stato predefinito (prima,
 oltre la 64ª intestazione distinta, non si comprimeva affatto).
 
-## Non rilasciato: modali
+### Modali
 
 `UI_OPERATION_MODAL` è aggiunto in coda all'enum degli errori, dopo
 `UI_OPERATION_COLLAPSIBLE_HEADER`, e lo stato interno delle modali cambia
@@ -147,7 +155,7 @@ possedere l'input: i widget dietro restavano cliccabili e la tastiera non
 entrava nel dialogo. `UIInputDiagnostics.active_modal_id` indica ora la modale
 aperta per ultima, non quella registrata per ultima.
 
-## Non rilasciato: limiti di slider, campi numerici e sezioni
+### Limiti di slider, campi numerici e sezioni
 
 `UI_OPERATION_SLIDER`, `UI_OPERATION_FLOAT_FIELD` e `UI_OPERATION_SECTION`
 sono aggiunti in coda all'enum degli errori, dopo `UI_OPERATION_MODAL`:

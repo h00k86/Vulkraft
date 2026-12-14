@@ -1,6 +1,10 @@
 # Changelog UI Framework
 
-## Non rilasciato
+## UIFramework 0.9.0 / GraphicsApp 0.11.0
+
+Aggiunte pubbliche: nuovi valori in coda a `UIErrorOperation`. Ricompilare
+core, picker e consumatori con gli header dello stesso snapshot; migrazione in
+[UI_COMPATIBILITY.md](docs/UI_COMPATIBILITY.md#migrazione-a-090).
 
 - I sottomenu inviati con `ui_menu_submit_submenu` sono dichiarazioni: restano
   validi finché l'host li ripete a ogni frame o finché la gerarchia per cui

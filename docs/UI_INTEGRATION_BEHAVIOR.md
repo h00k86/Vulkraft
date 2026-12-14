@@ -1,6 +1,6 @@
 # Comportamento UI per l’integrazione host
 
-Versioni: UIFramework 0.8.0 e GraphicsApp 0.10.0. Il codice dell’host non viene
+Versioni: UIFramework 0.9.0 e GraphicsApp 0.11.0. Il codice dell’host non viene
 modificato in questo repository. Il commit preciso da importare accompagna
 questa consegna; aggiornare la copia locale in modo esplicito.
 
