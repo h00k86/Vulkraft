@@ -313,6 +313,48 @@ static void state_limits(void) {
   ui_end_frame(); CHECK(ui_context_error(c).code==UI_ERROR_NONE);
   CHECK(ui_context_destroy(c));
 }
+/* Guard for every per-id state table: a long session that uses more distinct
+ * ids than the capacity, one per frame, must never run out of state. Each
+ * table reports UI_ERROR_LIMIT when it has no state to give, so an
+ * append-only table (the bug fixed one table at a time) fails here at the
+ * first id past its capacity. A new widget with per-id state belongs in this
+ * list. Submenu declarations are covered by ui_menu_storage_test. */
+static void use_button(const char *id) { button(id,20,false); }
+static void use_checkbox(const char *id) { bool v=false; ui_checkbox(id,id,font,20,20,14,&v); }
+static void use_text_input(const char *id) { char b[64]=""; field(id,20,b); }
+static void use_dropdown(const char *id) {
+  const char *options[]={"A","B"}; int selected=0;
+  ui_dropdown(id,font,ANCHOR_TOP_LEFT,0,14,20,20,200,options,2,&selected,NULL,NULL);
+}
+static void use_float_field(const char *id) { float v=.5f; ui_float_field(id,font,20,20,200,20,14,&v,0,1); }
+static void use_slider(const char *id) { float v=.5f; ui_slider(id,font,ANCHOR_TOP_LEFT,0,1,20,20,200,&v,0,1,NULL,NULL); }
+static void use_section(const char *id) {
+  UILayout layout=ui_layout_begin((UIRect){10,10,600,460},1);
+  UISection section=ui_section_begin(&layout,id,id,font); ui_section_end(&section);
+}
+static void use_scroll(const char *id) { UIScrollScope scroll=ui_scroll_begin(id,(UIRect){10,10,300,80},1); ui_scroll_end(&scroll); }
+static void use_header(const char *id) { ui_collapsible_header(id,id,font,20,20,200,14); }
+static void use_modal(const char *id) {
+  bool open=true; float x,y,w,h;
+  ui_modal_begin(id,id,font,300,200,&open,&x,&y,&w,&h); ui_modal_end(id,open);
+}
+static void state_recycling(void) {
+  static const struct { const char *name; void (*use)(const char *); int capacity; } tables[]={
+    {"button",use_button,512},{"checkbox",use_checkbox,512},{"text",use_text_input,32},
+    {"dropdown",use_dropdown,32},{"number",use_float_field,96},{"slider",use_slider,64},
+    {"section",use_section,64},{"scroll",use_scroll,32},{"header",use_header,64},{"modal",use_modal,16}};
+  for(size_t t=0;t<sizeof(tables)/sizeof(tables[0]);++t) {
+    UIContext *c=context(); char id[48];
+    for(int i=0;i<tables[t].capacity*2+8;++i) {
+      snprintf(id,sizeof(id),"%s%d",tables[t].name,i);
+      begin(NULL,0); tables[t].use(id); ui_end_frame();
+      UIErrorInfo error=ui_context_error(c);
+      if(error.code!=UI_ERROR_NONE) fprintf(stderr,"state recycling: %s ran out of state at '%s'\n",tables[t].name,error.widget_id);
+      CHECK(error.code==UI_ERROR_NONE);
+    }
+    CHECK(ui_context_destroy(c));
+  }
+}
 static void nested_modals(void) {
   UIContext *c=context(); bool outer=false,inner=false; float x,y,w,h;
   #define NESTED() do { if(button("launch",20,false)) outer=true; \
@@ -539,8 +581,8 @@ static void numeric_presentation(void) {
   CHECK(ui_context_destroy(c));
 }
 int main(void) {
-  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); modal_capacity(); state_limits(); label_policy(); input_modality(); editors_cancel_dialog();
+  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); modal_capacity(); state_limits(); state_recycling(); label_policy(); input_modality(); editors_cancel_dialog();
   CHECK(clips==0&&quads>0);
-  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, modal capacity, state limits, contexts)");
+  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, modal capacity, state limits, state recycling, contexts)");
   return 0;
 }
