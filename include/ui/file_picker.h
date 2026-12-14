@@ -24,7 +24,9 @@ typedef struct {
     bool image_preview; /* mostra una sola preview GPU per il file selezionato */
     /* 2026-09-18 (kit modulari): chiave della PALETTE preferiti/recenti
      * (es. "models"): NULL = nessuna palette. I percorsi sono salvati
-     * relativi a root_directory in <config utente>/picker_<chiave>.txt. */
+     * relativi a root_directory in <config utente>/picker_<chiave>.txt.
+     * Chiave: 1..31 caratteri [A-Za-z0-9._-], senza '.' iniziale; altrimenti
+     * la richiesta e' rifiutata come un filtro non valido. */
     const char *favorites_key;
     /* Optional list overrides extension. 0 preserves the legacy filter.
      * 1..16 suffixes, each starting with '.', max 23 bytes, case-sensitive.

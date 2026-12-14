@@ -1,5 +1,18 @@
 # Changelog UI Framework
 
+## Non rilasciato
+
+- Picker: se la conferma non può restituire un percorso (file evidenziato
+  rimosso nel frattempo, o buffer di uscita troppo corto) il picker resta
+  aperto e mostra il motivo ("File non trovato" o "Percorso troppo lungo").
+  Prima non diceva nulla e lasciava aperto lo scope della propria modale fino
+  a fine frame: i widget dell'host disegnati dopo il picker in quel frame non
+  erano bloccati. Vale anche per "Sovrascrivi".
+- Picker: `favorites_key` deve essere un nome di file semplice (1..31 caratteri
+  `[A-Za-z0-9._-]`, senza `.` iniziale); altrimenti la richiesta è rifiutata
+  come un filtro non valido. Prima una chiave con `/` disattivava in silenzio
+  il salvataggio di preferiti e recenti.
+
 ## UIFramework 0.9.0 / GraphicsApp 0.11.0
 
 Aggiunte pubbliche: nuovi valori in coda a `UIErrorOperation`. Ricompilare

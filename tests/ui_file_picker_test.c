@@ -13,6 +13,7 @@ struct Font { float ascender; };
 static bool fail_picker_allocation;
 static int clip_limit=100;
 static bool draw_source;
+static bool blocked_after_picker; /* host widgets drawn after the picker this frame */
 static char source_text[512]="abcdef";
 void *__real_calloc(size_t count,size_t size);
 void *__wrap_calloc(size_t count,size_t size) {
@@ -105,6 +106,7 @@ static bool frame(Capture *capture, bool down, float x, float y, char *path, siz
     ui_text_editor("source",&font,(UIRect){20,20,280,80},source_text,sizeof(source_text),&options);
   }
   bool selected=ui_file_picker_draw(&font,path,capacity);
+  blocked_after_picker=ui_pointer_blocked_by_modal();
   ui_draw_dropdown_popups(); ui_end_frame();
   assert(capture->depth==0);
   return selected;
@@ -172,6 +174,24 @@ static void multiple_extensions(const char *root,Capture *capture,char *out,size
   ui_file_picker_open("invalid","No truncated suffix",&request); assert(ui_file_picker_is_open("multi"));
   bad[0]=NULL;
   ui_file_picker_open("invalid","NULL suffix",&request); assert(ui_file_picker_is_open("multi"));
+  /* The palette key is a file name: separators, a leading dot or a key that
+   * would be truncated are rejected like a bad filter. */
+  bad[0]=".vert";
+  const char *keys[]={"a/b","../up","a\\b",".hidden","key with space","0123456789012345678901234567890123"};
+  for(size_t i=0;i<sizeof(keys)/sizeof(*keys);++i) {
+    request.favorites_key=keys[i];
+    ui_file_picker_open("invalid","Bad key",&request);
+    assert(ui_file_picker_is_open("multi")&&!ui_file_picker_is_open("invalid"));
+  }
+  /* A valid key opens with its palette; the config dir is a scratch one. */
+  char config[512]; snprintf(config,sizeof(config),"%s/config",root);
+  assert(mkdir(config,0700)==0&&setenv("XDG_CONFIG_HOME",config,1)==0);
+  request.favorites_key="models_v2.x-1";
+  ui_file_picker_open("valid","Valid key",&request);
+  assert(ui_file_picker_is_open("valid")&&visible(capture,"* (evidenzia un file)",out,capacity));
+  ui_file_picker_cancel(); unsetenv("XDG_CONFIG_HOME");
+  char rm[600]; snprintf(rm,sizeof(rm),"rm -r '%s'",config); assert(system(rm)==0);
+  request.favorites_key=NULL;
   ui_file_picker_cancel();
   /* A zero count continues to use the old single extension. */
   request=(UIFilePickerRequest){.root_directory=root,.extension=".txt"};
@@ -214,6 +234,36 @@ static void picker_return_focus(const char *root,Capture *capture,char *out,size
   assert(click(capture,"Sovrascrivi",out,capacity));
   assert(!ui_file_picker_is_open("return-picker")&&ui_text_input_is_focused("source"));
   draw_source=false; ui_release_input_capture();
+}
+/* A confirmation that cannot produce a path keeps the picker open, explains
+ * why, and still closes the picker's modal scope: host widgets drawn after
+ * the picker in the same frame stay blocked (before: the scope was left open
+ * for the rest of the frame and no message was shown). */
+static void failed_confirmation(const char *root,Capture *capture,char *out,size_t capacity) {
+  char vanish[512]; snprintf(vanish,sizeof(vanish),"%s/vanish.txt",root);
+  FILE *f=fopen(vanish,"w"); assert(f); fclose(f);
+  UIFilePickerRequest request={.mode=UI_FILE_PICKER_OPEN,.root_directory=root,.extension=".txt"};
+  ui_file_picker_open("fail","Vanished file",&request);
+  assert(!click(capture,"   vanish.txt",out,capacity));
+  assert(unlink(vanish)==0);
+  assert(!click(capture,"Apri",out,capacity));
+  assert(ui_file_picker_is_open("fail")&&blocked_after_picker);
+  assert(visible(capture,"File non trovato",out,capacity));
+  ui_file_picker_cancel();
+  char tiny[8];
+  request=(UIFilePickerRequest){.mode=UI_FILE_PICKER_SAVE,.root_directory=root,.extension=".txt",.initial_name="new"};
+  ui_file_picker_open("fail","Short output",&request);
+  assert(!click(capture,"Salva",tiny,sizeof(tiny)));
+  assert(ui_file_picker_is_open("fail")&&blocked_after_picker);
+  assert(visible(capture,"Percorso troppo lungo",tiny,sizeof(tiny)));
+  ui_file_picker_cancel();
+  request.initial_name="inside";
+  ui_file_picker_open("fail","Short overwrite",&request);
+  assert(!click(capture,"Salva",tiny,sizeof(tiny)));
+  assert(!click(capture,"Sovrascrivi",tiny,sizeof(tiny)));
+  assert(ui_file_picker_is_open("fail")&&blocked_after_picker);
+  assert(visible(capture,"Percorso troppo lungo",tiny,sizeof(tiny)));
+  ui_file_picker_cancel(); assert(!ui_has_input_capture());
 }
 int main(void) {
   char root[]="/tmp/ui-picker-test-XXXXXX"; assert(mkdtemp(root));
@@ -273,6 +323,7 @@ int main(void) {
   request.image_preview=false;
   multiple_extensions(root,&ca,out,sizeof(out));
   picker_return_focus(root,&ca,out,sizeof(out));
+  failed_confirmation(root,&ca,out,sizeof(out));
   ui_file_picker_open("picker","First context",&request);
   assert(ui_context_set_current(b) && !ui_file_picker_is_open("picker"));
   ui_file_picker_open("picker","Second context",&request);

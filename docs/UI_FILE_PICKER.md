@@ -47,7 +47,10 @@ necessarie ai widget e alla diagnostica; non invoca funzioni del modulo opzional
 Le funzioni filesystem, i controlli di contenimento, la navigazione e la
 persistenza di preferiti/recenti rimangono nel modulo. Confermare un percorso
 non legge o scrive il contenuto del file: questa operazione spetta all'app.
-La palette può salvare preferenze nella directory utente quando richiesta.
+La palette può salvare preferenze nella directory utente quando richiesta, in
+`<config utente>/picker_<favorites_key>.txt`. La chiave è un nome di file
+semplice: 1..31 caratteri `[A-Za-z0-9._-]`, senza `.` iniziale. Una chiave
+diversa rende la richiesta non valida, come un filtro malformato.
 
 ## Verifica
 

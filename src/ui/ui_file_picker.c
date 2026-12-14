@@ -207,7 +207,21 @@ static bool ui_picker_valid_suffix(const char *suffix,bool legacy) {
   }
   return n<UI_FILE_PICKER_EXTENSION_CAPACITY && (legacy || (n>1 && suffix[0]=='.'));
 }
+/* The key names <config>/picker_<key>.txt: a plain file name, never a path.
+ * A longer key would be truncated into another key's file. */
+static bool ui_picker_valid_key(const char *key) {
+  if(!key || !key[0]) return true; /* no palette */
+  size_t n=0;
+  for(;key[n];++n) {
+    char c=key[n];
+    if(n+1>=sizeof(((UIFilePickerState *)0)->favorites_key) ||
+       !((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.'))
+      return false;
+  }
+  return key[0]!='.';
+}
 static bool ui_picker_valid_request(const UIFilePickerRequest *request) {
+  if(!ui_picker_valid_key(request->favorites_key)) return false;
   if(request->extension_count<0 || request->extension_count>UI_FILE_PICKER_MAX_EXTENSIONS ||
      (request->extension_count && !request->extensions)) return false;
   if(request->extension_count) {
@@ -414,9 +428,15 @@ static bool ui_file_picker_confirm_overwrite(Font *font,
     picker_state()->overwrite_pending = false;
     ui_modal_end("file_picker_overwrite", false);
   } else if (action & 2u) {
-    if (!ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) return false;
-    ui_file_picker_cancel();
-    return true;
+    if (ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) {
+      ui_file_picker_cancel();
+      return true;
+    }
+    /* Back to the picker with the reason; never leave this modal's scope open. */
+    snprintf(picker_state()->error, sizeof(picker_state()->error), "Percorso troppo lungo");
+    picker_state()->overwrite_pending = false;
+    ui_modal_end("file_picker_overwrite", false);
+    return false;
   }
   ui_modal_end("file_picker_overwrite", picker_state()->overwrite_pending);
   return false;
@@ -792,27 +812,33 @@ bool ui_file_picker_draw(Font *font, char *out_path,
       else {
         if (platform_file_exists(picker_state()->selected))
           picker_state()->overwrite_pending = true;
-        else {
-          if (!ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) {
-            ui_panel_end(&panel); return false;
-          }
+        else if (ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) {
           ui_file_picker_cancel();
           ui_panel_end(&panel);
           return true;
-        }
+        } else
+          snprintf(picker_state()->error, sizeof(picker_state()->error), "Percorso troppo lungo");
       }
     } else if (picker_state()->selected[0]) {
       if(!ui_picker_extension_matches(picker_state(),picker_state()->selected)) {
         snprintf(picker_state()->error,sizeof(picker_state()->error),"Estensione non ammessa");
         ui_panel_end(&panel); ui_modal_end(picker_state()->id,picker_state()->open); return false;
       }
-      if (!ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) {
-        ui_panel_end(&panel); return false;
+      if (ui_file_picker_selected_path(picker_state()->id, out_path, out_path_size)) {
+        ui_picker_recent_push(ui_picker_relative(picker_state()->selected));
+        ui_file_picker_cancel();
+        ui_panel_end(&panel);
+        return true;
       }
-      ui_picker_recent_push(ui_picker_relative(picker_state()->selected));
-      ui_file_picker_cancel();
-      ui_panel_end(&panel);
-      return true;
+      /* Removed since it was highlighted, or longer than the caller's buffer:
+       * stay open with the reason, and fall through to close the modal scope. */
+      bool missing = !platform_file_exists(picker_state()->selected);
+      if (missing) {
+        picker_state()->selected[0] = '\0';
+        ui_file_picker_refresh(picker_state());
+      }
+      snprintf(picker_state()->error, sizeof(picker_state()->error), "%s",
+               missing ? "File non trovato" : "Percorso troppo lungo");
     }
   }
   if (picker_state()->error[0]) {
