@@ -283,6 +283,36 @@ static void modal_capacity(void) {
   CHECK(error.code==UI_ERROR_LIMIT&&error.operation==UI_OPERATION_MODAL&&!strcmp(error.widget_id,"stack16"));
   CHECK(ui_context_destroy(c));
 }
+/* Slider, numeric-field and section state are bounded caches like the others:
+ * more live ids than the capacity in one frame report UI_ERROR_LIMIT to the
+ * host with their own operation (before: sliders only logged, sections only
+ * logged, numeric fields neither; the extra slider or field was not drawn). */
+static void limit_error(UIErrorOperation operation,const char *widget_id) {
+  UIErrorInfo error=ui_context_error(ui_context_get_current());
+  if(error.code!=UI_ERROR_LIMIT||error.operation!=operation||strcmp(error.widget_id,widget_id))
+    fprintf(stderr,"limit expected=%d/%s actual=%d/%d/%s\n",operation,widget_id,error.code,error.operation,error.widget_id);
+  CHECK(error.code==UI_ERROR_LIMIT&&error.operation==operation&&!strcmp(error.widget_id,widget_id));
+  ui_context_clear_error(ui_context_get_current());
+}
+static void state_limits(void) {
+  UIContext *c=context(); char id[32]; float value=.5f;
+  begin(NULL,0);
+  for(int i=0;i<65;++i) { snprintf(id,sizeof(id),"slider%d",i); ui_slider(id,font,ANCHOR_TOP_LEFT,0,1,20,20,200,&value,0,1,NULL,NULL); }
+  ui_end_frame(); limit_error(UI_OPERATION_SLIDER,"slider64");
+  begin(NULL,0);
+  for(int i=0;i<97;++i) { snprintf(id,sizeof(id),"number%d",i); ui_float_field(id,font,20,20,200,20,14,&value,0,1); }
+  ui_end_frame(); limit_error(UI_OPERATION_FLOAT_FIELD,"number96");
+  begin(NULL,0); UILayout layout=ui_layout_begin((UIRect){10,10,600,460},1);
+  for(int i=0;i<65;++i) { snprintf(id,sizeof(id),"section%d",i); UISection section=ui_section_begin(&layout,id,id,font); ui_section_end(&section); }
+  ui_end_frame(); limit_error(UI_OPERATION_SECTION,"section64");
+  /* Next frame, under the limit again: each id gets a recycled state, no error. */
+  begin(NULL,0);
+  ui_slider("slider64",font,ANCHOR_TOP_LEFT,0,1,20,20,200,&value,0,1,NULL,NULL);
+  ui_float_field("number96",font,20,20,200,20,14,&value,0,1);
+  layout=ui_layout_begin((UIRect){10,10,600,460},1); UISection section=ui_section_begin(&layout,"section64","section64",font); ui_section_end(&section);
+  ui_end_frame(); CHECK(ui_context_error(c).code==UI_ERROR_NONE);
+  CHECK(ui_context_destroy(c));
+}
 static void nested_modals(void) {
   UIContext *c=context(); bool outer=false,inner=false; float x,y,w,h;
   #define NESTED() do { if(button("launch",20,false)) outer=true; \
@@ -509,8 +539,8 @@ static void numeric_presentation(void) {
   CHECK(ui_context_destroy(c));
 }
 int main(void) {
-  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); modal_capacity(); label_policy(); input_modality(); editors_cancel_dialog();
+  capture_release(); numeric_presentation(); traversal(); choices(); modals(); nested_modals(); scrolling(); scroll_capacity(); header_capacity(); modal_capacity(); state_limits(); label_policy(); input_modality(); editors_cancel_dialog();
   CHECK(clips==0&&quads>0);
-  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, modal capacity, contexts)");
+  puts("UI navigation: PASS (ordered UTF-8/Tab, reverse traversal, disabled/removed widgets, activation, modal one-Esc/editors, keyboard-only rings, label policy, choices, scroll, scroll capacity, header capacity, modal capacity, state limits, contexts)");
   return 0;
 }

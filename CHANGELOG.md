@@ -35,6 +35,12 @@
   `UI_ERROR_LIMIT` con il nuovo `UI_OPERATION_MODAL`, in coda all'enum:
   ricompilare core e consumatori. `active_modal_id` nella diagnostica
   dell'input indica la modale aperta per ultima.
+- Slider, campi numerici e sezioni oltre la capacità nello stesso frame (64,
+  96 e 64) segnalano `UI_ERROR_LIMIT` con i nuovi `UI_OPERATION_SLIDER`,
+  `UI_OPERATION_FLOAT_FIELD` e `UI_OPERATION_SECTION`, come gli altri widget
+  con stato. Prima slider e sezioni scrivevano solo nel log e i campi numerici
+  non segnalavano nulla, mentre lo slider o il campo in più non veniva
+  disegnato. Nuovi valori in coda all'enum: ricompilare core e consumatori.
 
 ## UIFramework 0.8.0 / GraphicsApp 0.10.0
 

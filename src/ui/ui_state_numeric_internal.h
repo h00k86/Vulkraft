@@ -5,6 +5,7 @@
 typedef struct {
   UIFloatFieldState float_field_states[MAX_UI_FLOAT_FIELDS];
   int float_field_state_count;
+  bool warned_float_field_capacity;
 } UINumericState;
 UINumericState *ui_state_numeric(UIContext *ctx);
 

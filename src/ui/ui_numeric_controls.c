@@ -10,6 +10,7 @@
 #include "ui_interaction_internal.h"
 #include "ui_navigation_internal.h"
 #include "ui_geometry_internal.h"
+#include "ui_error_internal.h"
 #include "text/utf8.h"
 #include "log/log.h"
 #include <stdio.h>
@@ -42,8 +43,15 @@ UIFloatFieldState *ui_numeric_state(const char *id) {
         state = candidate;
     }
   }
-  if (!state)
+  if (!state) {
+    ui_report_error(ui_overlay_context(), UI_ERROR_LIMIT, UI_OPERATION_FLOAT_FIELD, id);
+    if (!numeric_view->warned_float_field_capacity) {
+      LOG_WARN("UI: troppi campi numerici simultanei (max %d) — id '%s' ignorato",
+               MAX_UI_FLOAT_FIELDS, id);
+      numeric_view->warned_float_field_capacity = true;
+    }
     return NULL;
+  }
   memset(state, 0, sizeof(*state));
   snprintf(state->id, sizeof(state->id), "%s", id);
   state->last_seen_frame = frame_view->g_ui_frame_serial;
@@ -260,6 +268,7 @@ UISliderState *ui_slider_state(const char *id) {
     return reuse;
   }
 
+  ui_report_error(ui_overlay_context(), UI_ERROR_LIMIT, UI_OPERATION_SLIDER, id);
   if (!sliders_view->warned_slider_capacity) {
     LOG_WARN("UI: troppi slider simultanei (max %d) — id '%s' ignorato",
              MAX_UI_SLIDERS, id);

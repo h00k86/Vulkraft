@@ -48,7 +48,7 @@ static UISectionState *find_or_create_section_state(UIContext *ctx,const char *k
     }
   }
   if (!state) {
-
+    ui_report_error(ctx, UI_ERROR_LIMIT, UI_OPERATION_SECTION, key);
     if (!panels_view->warned_section_capacity) {
       LOG_WARN("UI: troppe sezioni simultanee (max %d) — id '%s' ignorato",
                MAX_UI_SECTIONS, key);

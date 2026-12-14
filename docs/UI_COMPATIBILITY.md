@@ -147,6 +147,14 @@ possedere l'input: i widget dietro restavano cliccabili e la tastiera non
 entrava nel dialogo. `UIInputDiagnostics.active_modal_id` indica ora la modale
 aperta per ultima, non quella registrata per ultima.
 
+## Non rilasciato: limiti di slider, campi numerici e sezioni
+
+`UI_OPERATION_SLIDER`, `UI_OPERATION_FLOAT_FIELD` e `UI_OPERATION_SECTION`
+sono aggiunti in coda all'enum degli errori, dopo `UI_OPERATION_MODAL`:
+ricompilare core e consumatori. Nessuna firma cambia. Il comportamento oltre il
+limite è lo stesso di prima; cambia solo che ora l'host lo vede in
+`ui_context_error`.
+
 ## Migrazione a 0.8.0
 
 `UIFilePickerRequest` aggiunge campi in coda: lista di suffissi, estensione
