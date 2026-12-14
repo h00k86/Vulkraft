@@ -6,8 +6,8 @@ proprietà degli editor 3D. È pensato per valori continui da regolare a occhio
 spazio e un campo di testo richiederebbe di digitare ogni tentativo. Resta
 possibile scrivere il valore esatto: un clic apre la modifica testuale.
 
-Aggiunto dopo UIFramework 0.10.0, non ancora in una versione rilasciata (vedi
-[compatibilità](UI_COMPATIBILITY.md)).
+Disponibile da UIFramework 0.11.0 (vedi
+[compatibilità](UI_COMPATIBILITY.md#migrazione-a-0110)).
 Il contratto breve è nella [panoramica delle API](UI_API.md#valore-trascinabile);
 questa pagina lo descrive per intero, con esempi.
 

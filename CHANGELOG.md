@@ -1,6 +1,13 @@
 # Changelog UI Framework
 
-## Non rilasciato
+## UIFramework 0.11.0 / GraphicsApp 0.13.0
+
+Aggiunte pubbliche: `ui_drag_float`, `ui_property_drag_float`,
+`UIDragFloatOptions`, `UIDragResult` e `UI_OPERATION_DRAG_FLOAT` in coda a
+`UIErrorOperation`. Nessun sorgente nuovo nel core; lo stato interno degli
+slider cambia dimensione: ricompilare core, picker e consumatori con gli header
+dello stesso snapshot. Migrazione in
+[UI_COMPATIBILITY.md](docs/UI_COMPATIBILITY.md#migrazione-a-0110).
 
 - Reference HTML dell'API in stile Javadoc: `make docs` (Doxygen) genera
   `build/docs/html/index.html` dai commenti degli header pubblici di UI e
@@ -15,7 +22,6 @@
   viene eseguito da `make test`; tutti vengono compilati dalla validazione.
 - Corretto il commento di `ui_checkbox`: `scale` è la dimensione del testo in
   pixel, non un fattore (con 1 la casella risulta quasi invisibile).
-
 - Nuovo controllo `ui_drag_float` e riga `ui_property_drag_float`: si trascina
   in orizzontale per cambiare il valore (soglia 3 px, senza deriva, limitato a
   min/max), un clic o Invio aprono la modifica testuale, Sinistra/Destra fanno

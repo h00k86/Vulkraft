@@ -121,13 +121,19 @@ sorgenti esplicite. Il nuovo editor condivide cache/focus dei campi testo; le
 scorciatoie dei campi monoriga non cambiano. Dentro il solo editor multilinea Tab
 inserisce un tab e Shift+Tab cambia widget. Vedere [UI_TEXT_EDITOR.md](UI_TEXT_EDITOR.md).
 
-## Non rilasciato: valore trascinabile
+## Migrazione a 0.11.0
 
 Aggiunte pubbliche: `ui_drag_float`, `ui_property_drag_float`,
 `UIDragFloatOptions` e `UIDragResult`, con `UI_OPERATION_DRAG_FLOAT` in coda
 all'enum degli errori. Nessuna firma esistente cambia e nessun file sorgente
 nuovo; lo stato interno degli slider cambia dimensione: ricompilare core e
-consumatori. Contratto in [UI_API.md](UI_API.md#valore-trascinabile).
+consumatori. Contratto in [UI_API.md](UI_API.md#valore-trascinabile), guida in
+[UI_DRAG_FLOAT.md](UI_DRAG_FLOAT.md).
+
+Gli header pubblici hanno ora commenti Doxygen (`make docs`). Il codice non
+cambia: alcuni campi prima dichiarati insieme (`int a, b;`) sono su righe
+separate, con stessi tipi, ordine e layout in memoria. Nessuna modifica per i
+consumatori oltre alla ricompilazione.
 
 ## Migrazione a 0.10.0
 

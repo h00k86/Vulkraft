@@ -10,7 +10,7 @@
 /** @brief Versione maggiore: cambia con modifiche incompatibili. */
 #define UI_VERSION_MAJOR 0
 /** @brief Versione minore: cambia con aggiunte all'API pubblica. */
-#define UI_VERSION_MINOR 10
+#define UI_VERSION_MINOR 11
 /** @brief Versione di correzione. */
 #define UI_VERSION_PATCH 0
 
