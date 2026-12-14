@@ -253,6 +253,10 @@ bool ui_get_input_diagnostics(UIInputDiagnostics *out) {
       out->active_widget_id = sliders_view->slider_states[i].id;
       break;
     }
+  /* Table order is not age: every table recycles slots. Focused fields, open
+   * dropdowns and scrollbar drags are exclusive (a press or a navigation move
+   * clears the others), so the first match is the only one. Modals can be
+   * nested, hence the explicit open_serial below. */
   for (int i = text_fields_view->text_input_state_count - 1; i >= 0; --i)
     if (text_fields_view->text_input_states[i].focused) {
       out->focused_widget_id = text_fields_view->text_input_states[i].id;

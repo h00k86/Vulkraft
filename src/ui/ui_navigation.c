@@ -225,6 +225,9 @@ void ui_nav_modal_enter(UIContext *c, UIModalOpenState *modal) {
     snprintf(nav->nav_modal,sizeof(nav->nav_modal),"%s",modal->id);
     nav->nav_focus[0]=0; nav->nav_auto=!nav->nav_cancelled;
   }
+  /* Only modals with state get here, and at most MAX_UI_MODALS of them can be
+   * in scope in one frame (ui_modal_state never recycles an open or already
+   * seen one), so this guard is a safety net, not a reachable limit. */
   if(nav->nav_scope_depth<MAX_UI_MODALS)
     snprintf(nav->nav_scopes[nav->nav_scope_depth++],UI_ID_CAPACITY,"%s",modal->id);
 }
