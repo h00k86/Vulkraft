@@ -325,7 +325,8 @@ bool ui_float_field(const char *id, Font *font, float x, float y,
  * 3 px, is computed from the value at the press (no drift) and is clamped to
  * [min,max]. With keyboard focus Left/Right step by speed*10 (Shift x0.1,
  * Ctrl x10). The frame input carries no modifier state: pass a different
- * speed while the host's own modifier is held for fine or coarse dragging.
+ * speed while the host's own modifier is held for fine or coarse dragging;
+ * a speed change mid-drag continues from the current value without a jump.
  * drag_started/drag_ended bracket one gesture (push one undo step at start);
  * editing is true while the text editor is open. Invalid input reports
  * UI_ERROR_ARGUMENT with UI_OPERATION_DRAG_FLOAT and draws nothing. */

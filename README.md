@@ -45,6 +45,7 @@ con input sintetico e backend simulato, senza GLFW/Vulkan. Produce anche
 `build/libui_debug.a`. Per il codice, il percorso release e i limiti:
 [Esempio standalone](docs/UI_STANDALONE.md). Il [file picker](docs/UI_FILE_PICKER.md)
 è un modulo opzionale separato: `make ui-picker` produce la libreria aggiuntiva.
+Il [valore trascinabile](docs/UI_DRAG_FLOAT.md) ha una guida con esempi verificati.
 
 ## Da dove iniziare una nuova applicazione
 

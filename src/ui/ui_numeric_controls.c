@@ -302,11 +302,17 @@ UIDragResult ui_drag_float(const char *id, Font *font, UIRect bounds, float *val
   bool was_dragging = drag->dragging;
   if (ui_pointer_drag(&drag->dragging, over, true)) {
     drag->grab_offset = frame->g_mouse_x; drag->drag_value = *value; drag->drag_moved = false;
+    drag->drag_speed = speed;
   }
   if (drag->dragging) {
     if (!drag->drag_moved && fabsf(frame->g_mouse_x - drag->grab_offset) >= 3.0f) {
       /* Rebase at the threshold so the value does not jump by 3 px. */
       drag->drag_moved = true; drag->grab_offset = frame->g_mouse_x; result.drag_started = true;
+    }
+    if (drag->drag_speed != speed) {
+      /* The host switched speed (fine/coarse modifier): continue from here
+       * instead of rescaling the distance already dragged. */
+      drag->drag_value = *value; drag->grab_offset = frame->g_mouse_x; drag->drag_speed = speed;
     }
     if (drag->drag_moved) {
       float next = drag->drag_value + (frame->g_mouse_x - drag->grab_offset) * speed;
@@ -330,8 +336,13 @@ UIDragResult ui_drag_float(const char *id, Font *font, UIRect bounds, float *val
   UIColor border = active ? theme.accent : theme.border;
   UIColor fill = active || over ? theme.field_hover : theme.field;
   float t = theme.border_thickness;
-  ui_paint_draw_quad(bounds.x - t, bounds.y - t, bounds.w + t * 2, bounds.h + t * 2, border.r, border.g, border.b);
-  ui_paint_draw_quad(bounds.x, bounds.y, bounds.w, bounds.h, fill.r, fill.g, fill.b);
+  if (theme.paper_panels) { /* Same look as ui_float_field, which takes over while editing. */
+    const float color[4] = {fill.r, fill.g, fill.b, 1}, accent[3] = {border.r, border.g, border.b};
+    ui_paint_draw_hud_paper_panel(bounds.x, bounds.y, bounds.w, bounds.h, color, accent, active, ui_hash_id(id));
+  } else {
+    ui_paint_draw_quad(bounds.x - t, bounds.y - t, bounds.w + t * 2, bounds.h + t * 2, border.r, border.g, border.b);
+    ui_paint_draw_quad(bounds.x, bounds.y, bounds.w, bounds.h, fill.r, fill.g, fill.b);
+  }
   if ((over || active) && bounds.w > 40) {
     float cy = bounds.y + bounds.h * .5f;
     ui_drag_arrow(bounds.x + 8, cy, -1, theme.text_muted);

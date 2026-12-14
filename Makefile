@@ -459,6 +459,15 @@ build/ui_text_editor_test: tests/ui_text_editor_test.c tests/ui_navigation_test.
 	$(CC) $(CPPFLAGS) $(TEST_FLAGS) $< $(UI_STANDALONE_LIB) -Wl,--gc-sections -lm -o $@
 build/ui_table_test: tests/ui_table_test.c tests/ui_navigation_test.c $(UI_STANDALONE_LIB)
 	$(CC) $(CPPFLAGS) $(TEST_FLAGS) $< $(UI_STANDALONE_LIB) -Wl,--gc-sections -lm -o $@
+build/ui_drag_float_doc_examples.c: docs/UI_DRAG_FLOAT.md tools/extract_doc_examples.py
+	@mkdir -p build
+	python3 tools/extract_doc_examples.py $< $@
+build/ui_drag_float_doc_test: tests/ui_drag_float_doc_test.c build/ui_drag_float_doc_examples.c tests/ui_navigation_test.c $(UI_STANDALONE_LIB)
+	$(CC) $(CPPFLAGS) $(TEST_FLAGS) -Ibuild $< $(UI_STANDALONE_LIB) -Wl,--gc-sections -lm -o $@
+.PHONY: test-ui-doc-examples
+test-ui-doc-examples: build/ui_drag_float_doc_test
+	./build/ui_drag_float_doc_test
+test: test-ui-doc-examples
 build/ui_drag_float_test: tests/ui_drag_float_test.c tests/ui_navigation_test.c $(UI_STANDALONE_LIB)
 	$(CC) $(CPPFLAGS) $(TEST_FLAGS) $< $(UI_STANDALONE_LIB) -Wl,--gc-sections -lm -o $@
 

@@ -406,8 +406,9 @@ valore esatto, senza deriva) e resta limitato a `[min, max]`, anche quando il
 puntatore esce dal campo. `speed` è il valore per pixel; 0 usa
 `(max - min) / 400`, al massimo 1. L'input del frame non contiene lo stato dei
 modificatori: per il trascinamento fine o rapido l'host passa una `speed` diversa
-mentre tiene premuto il proprio tasto. `drag_started` e `drag_ended` delimitano
-un gesto.
+mentre tiene premuto il proprio tasto; se la velocità cambia a metà gesto il
+valore prosegue da quello corrente, senza salti. `drag_started` e `drag_ended`
+delimitano un gesto.
 
 Un clic senza trascinamento, Invio o un carattere digitato aprono la modifica
 testuale con le regole di `ui_float_field`: Invio conferma e limita, Esc
@@ -417,7 +418,8 @@ di `speed * 10` (Shift ×0,1, Ctrl ×10); Tab porta il focus senza aprire la
 modifica. `decimals` (0..9, -1 per la forma esatta più breve) riguarda solo il
 testo a riposo. Input non valido (limiti non finiti o invertiti, valore non
 finito, area vuota, opzioni fuori intervallo) segnala `UI_ERROR_ARGUMENT` con
-`UI_OPERATION_DRAG_FLOAT` e non disegna nulla.
+`UI_OPERATION_DRAG_FLOAT` e non disegna nulla. Guida completa con esempi:
+[valore trascinabile](UI_DRAG_FLOAT.md).
 
 ## RGBA e HSV (SDR)
 

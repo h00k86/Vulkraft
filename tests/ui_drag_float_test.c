@@ -35,8 +35,11 @@ static void dragging(void) {
   /* The host changes speed for its own modifiers: fine drag. */
   value=0; drag_options.speed=.001f;
   drag_frame(150,true,NULL,0); drag_frame(160,true,NULL,0); drag_frame(260,true,NULL,0);
-  CHECK(near(value,.1f)); drag_frame(260,false,NULL,0);
-  drag_options.speed=.01f;
+  CHECK(near(value,.1f));
+  /* Switching speed mid-drag continues from the current value, no jump. */
+  drag_options.speed=.01f; r=drag_frame(260,true,NULL,0); CHECK(!r.changed&&near(value,.1f));
+  drag_frame(270,true,NULL,0); CHECK(near(value,.2f));
+  drag_frame(270,false,NULL,0);
   CHECK(ui_context_error(c).code==UI_ERROR_NONE);
   CHECK(ui_context_destroy(c));
 }
@@ -118,6 +121,6 @@ static void defaults_and_invalid(void) {
 int main(void) {
   dragging(); click_to_edit(); keyboard(); defaults_and_invalid();
   CHECK(clips==0);
-  puts("UI drag float: PASS (threshold, drift-free drag, clamp, host speed, click to edit, Enter/Escape, typing replaces, keyboard steps and modifiers, defaults, decimals, property row, invalid input)");
+  puts("UI drag float: PASS (threshold, drift-free drag, clamp, host speed, speed switch mid-drag, click to edit, Enter/Escape, typing replaces, keyboard steps and modifiers, defaults, decimals, property row, invalid input)");
   return 0;
 }

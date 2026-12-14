@@ -101,6 +101,19 @@ if(BUILD_TESTING)
   add_executable(ui_drag_float_test tests/ui_drag_float_test.c)
   target_link_libraries(ui_drag_float_test PRIVATE ui_core)
   add_test(NAME drag_float COMMAND ui_drag_float_test)
+  if(Python3_Interpreter_FOUND)
+    # The examples of docs/UI_DRAG_FLOAT.md, extracted and run.
+    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ui_drag_float_doc_examples.c
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/extract_doc_examples.py"
+              "${CMAKE_CURRENT_SOURCE_DIR}/docs/UI_DRAG_FLOAT.md" "${CMAKE_CURRENT_BINARY_DIR}/ui_drag_float_doc_examples.c"
+      DEPENDS docs/UI_DRAG_FLOAT.md tools/extract_doc_examples.py)
+    add_executable(ui_drag_float_doc_test tests/ui_drag_float_doc_test.c
+      ${CMAKE_CURRENT_BINARY_DIR}/ui_drag_float_doc_examples.c)
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/ui_drag_float_doc_examples.c PROPERTIES HEADER_FILE_ONLY ON)
+    target_include_directories(ui_drag_float_doc_test PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_link_libraries(ui_drag_float_doc_test PRIVATE ui_core)
+    add_test(NAME drag_float_doc COMMAND ui_drag_float_doc_test)
+  endif()
 
   add_executable(ui_text_edit_test tests/ui_text_edit_test.c)
   target_link_libraries(ui_text_edit_test PRIVATE ui_core)

@@ -98,7 +98,8 @@ typedef struct {
   char id[UI_ID_CAPACITY];
   bool dragging;
   float grab_offset; /* Splitter: preserve grab location instead of jumping. */
-  float drag_value;  /* Drag number: value at the press. */
+  float drag_value;  /* Drag number: value at the press (or speed change). */
+  float drag_speed;  /* Drag number: speed in use since drag_value. */
   bool drag_moved;   /* Drag number: past the threshold, not a click. */
   unsigned long long last_seen_frame;
 } UISliderState;

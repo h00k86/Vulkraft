@@ -9,6 +9,13 @@
   delimitano un gesto per l'annullamento. Esempio "Esposizione" nella scena di
   riferimento. Aggiunge `UI_OPERATION_DRAG_FLOAT` in coda all'enum degli
   errori: ricompilare core e consumatori.
+- Se l'host cambia `speed` a metà trascinamento (Shift/Ctrl per passi fini o
+  rapidi) il valore prosegue da quello corrente invece di saltare; con il tema
+  `paper_panels` il campo usa il pannello di carta come `ui_float_field`.
+- Nuova guida [docs/UI_DRAG_FLOAT.md](docs/UI_DRAG_FLOAT.md) con esempi
+  (riga proprietà, annullamento per gesto, Shift/Ctrl, vettore XYZ, interi,
+  unità). Gli esempi vengono estratti dal markdown, compilati ed eseguiti da
+  `make test` (`tools/extract_doc_examples.py`, `tests/ui_drag_float_doc_test.c`).
 
 ## UIFramework 0.10.0 / GraphicsApp 0.12.0
 
