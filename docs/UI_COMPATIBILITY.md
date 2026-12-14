@@ -121,13 +121,20 @@ sorgenti esplicite. Il nuovo editor condivide cache/focus dei campi testo; le
 scorciatoie dei campi monoriga non cambiano. Dentro il solo editor multilinea Tab
 inserisce un tab e Shift+Tab cambia widget. Vedere [UI_TEXT_EDITOR.md](UI_TEXT_EDITOR.md).
 
-## Non rilasciato: tabella
+## Migrazione a 0.10.0
 
 Aggiunte pubbliche: `ui_table` e i tipi `UITableColumn`, `UITableSort`,
 `UITableCellFn`, `UITableResult`, `UITableAlign`, con `UI_OPERATION_TABLE` in
 coda all'enum degli errori. Nessuna firma esistente cambia. Ricompilare core e
 consumatori; chi importa i sorgenti con una lista esplicita aggiunge
 `src/ui/ui_table.c`. Contratto in [UI_API.md](UI_API.md#tabella).
+
+Picker: `UIFilePickerRequest.favorites_key` deve essere un nome di file
+semplice (1..31 caratteri `[A-Za-z0-9._-]`, senza `.` iniziale); altrimenti
+`ui_file_picker_open` rifiuta la richiesta come un filtro non valido. Le chiavi
+con separatori non salvavano comunque nulla: sostituirle con un nome semplice.
+Una conferma che non può restituire un percorso lascia il picker aperto con
+un messaggio, invece di non fare nulla.
 
 ## Migrazione a 0.9.0
 

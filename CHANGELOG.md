@@ -1,6 +1,12 @@
 # Changelog UI Framework
 
-## Non rilasciato
+## UIFramework 0.10.0 / GraphicsApp 0.12.0
+
+Aggiunta pubblica: `ui_table` e `UI_OPERATION_TABLE` in coda a
+`UIErrorOperation`. Ricompilare core, picker e consumatori con gli header dello
+stesso snapshot; chi importa i sorgenti con una lista esplicita aggiunge
+`src/ui/ui_table.c`. Migrazione in
+[UI_COMPATIBILITY.md](docs/UI_COMPATIBILITY.md#migrazione-a-0100).
 
 - Nuovo widget `ui_table`: colonne con intestazione, ordinamento richiesto al
   clic (l'host ordina i dati), larghezze ridimensionabili dal bordo con minimo,
