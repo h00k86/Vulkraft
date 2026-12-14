@@ -53,7 +53,7 @@ bool ui_reference_navigation_result(const UIReferenceScene *s) {
          !strcmp(ui_keyboard_focus_id(),"reference/count");
 }
 void ui_reference_init(UIReferenceScene *s) {
-  *s=(UIReferenceScene){.value=.5f,.checked=true};
+  *s=(UIReferenceScene){.value=.5f,.checked=true,.exposure=1};
   s->split_ratio=.5f; s->accent=ui_theme_dark().accent;
   s->list_selection=s->tree_selection=-1;
   s->asset_columns[0]=(UITableColumn){.label="Nome",.width=220,.min_width=80,.sortable=true};
@@ -199,6 +199,8 @@ void ui_reference_draw(UIReferenceScene *s,Font *font,float width,float height,c
           UITextInputOptions options={.placeholder="Cerca nella scena..."};
           ui_text_input_ex("reference/search",font,ANCHOR_TOP_LEFT,0,14,p.x,ui_property_layout_next_row(&p),
                             p.width,s->search,sizeof(s->search),&options);
+          UIDragFloatOptions exposure={.speed=.01f,.decimals=2};
+          ui_property_drag_float(&p,"reference/exposure",font,"Esposizione (trascina)",&s->exposure,-4,4,&exposure);
           UIIconKind kinds[]={UI_ICON_CAMERA,UI_ICON_EYE,UI_ICON_LOCK,UI_ICON_UNLOCK,UI_ICON_FOLDER,UI_ICON_MOVE,UI_ICON_ROTATE,UI_ICON_SCALE};
           const char *names[]={"Camera","Visibile","Blocca","Sblocca","Cartella","Sposta","Ruota","Scala"};
           float row=ui_property_layout_next_row(&p);

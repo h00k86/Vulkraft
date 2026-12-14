@@ -389,6 +389,36 @@ fuori intervallo, area non più alta dell'intestazione) segnala `UI_ERROR_ARGUME
 `UI_OPERATION_TABLE` e non disegna nulla. Ordinamento da tastiera,
 multiselezione e scorrimento orizzontale non sono inclusi.
 
+## Valore trascinabile
+
+```c
+UIDragFloatOptions options = { .speed = shift_held ? 0.001f : 0.01f, .decimals = 2 };
+UIDragResult r = ui_property_drag_float(&layout, "exposure", font, "Esposizione",
+                                        &exposure, -4.0f, 4.0f, &options);
+if (r.drag_started) { /* Un solo passo di annullamento per gesto. */ }
+if (r.changed) { /* Applicare il valore. */ }
+```
+
+`ui_drag_float` (e la riga di proprietà `ui_property_drag_float`) cambia il
+valore trascinando in orizzontale: il trascinamento parte oltre 3 px, è
+calcolato dal valore al momento della pressione (tornare indietro ripristina il
+valore esatto, senza deriva) e resta limitato a `[min, max]`, anche quando il
+puntatore esce dal campo. `speed` è il valore per pixel; 0 usa
+`(max - min) / 400`, al massimo 1. L'input del frame non contiene lo stato dei
+modificatori: per il trascinamento fine o rapido l'host passa una `speed` diversa
+mentre tiene premuto il proprio tasto. `drag_started` e `drag_ended` delimitano
+un gesto.
+
+Un clic senza trascinamento, Invio o un carattere digitato aprono la modifica
+testuale con le regole di `ui_float_field`: Invio conferma e limita, Esc
+ripristina, un clic altrove scarta. Un carattere digitato sostituisce il valore
+invece di accodarsi. Con il focus da tastiera Sinistra/Destra cambiano il valore
+di `speed * 10` (Shift ×0,1, Ctrl ×10); Tab porta il focus senza aprire la
+modifica. `decimals` (0..9, -1 per la forma esatta più breve) riguarda solo il
+testo a riposo. Input non valido (limiti non finiti o invertiti, valore non
+finito, area vuota, opzioni fuori intervallo) segnala `UI_ERROR_ARGUMENT` con
+`UI_OPERATION_DRAG_FLOAT` e non disegna nulla.
+
 ## RGBA e HSV (SDR)
 
 `UIColor` resta RGB lineare. Per l'alfa usare il nuovo `UIColorRGBA`, con alfa

@@ -71,6 +71,21 @@ bool ui_property_float(UIPropertyLayout *layout, const char *id,
                         value, min, max);
 }
 
+UIDragResult ui_property_drag_float(UIPropertyLayout *layout, const char *id,
+                                   Font *font, const char *label, float *value,
+                                   float min, float max,
+                                   const UIDragFloatOptions *options) {
+  if (!layout) return (UIDragResult){0};
+  float y = ui_property_layout_next_row(layout);
+  ui_property_label(layout, font, label, y);
+  UIDragFloatOptions opt = options ? *options : (UIDragFloatOptions){.decimals = -1};
+  if (opt.text_scale == 0) opt.text_scale = 14.0f * layout->scale;
+  return ui_drag_float(ui_scoped_id(id), font,
+                       (UIRect){layout->x + layout->label_width, y,
+                                layout->width - layout->label_width, layout->row_height},
+                       value, min, max, &opt);
+}
+
 bool ui_property_int(UIPropertyLayout *layout, const char *id,
                      Font *font, const char *label, int *value, int min, int max) {
   if (!layout || !value) return false;

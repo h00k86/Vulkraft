@@ -22,6 +22,7 @@ typedef struct {
   UITableColumn asset_columns[3];
   UITableSort asset_sort;
   int asset_order[12],asset_selection;
+  float exposure; /* drag number demo */
 } UIReferenceScene;
 void ui_reference_init(UIReferenceScene *scene);
 void ui_reference_draw(UIReferenceScene *scene,Font *font,float width,float height,const char *root);

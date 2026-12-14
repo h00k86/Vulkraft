@@ -54,7 +54,8 @@ Copertura attuale:
   numerici o 64 sezioni nello stesso frame (`UI_OPERATION_SLIDER`,
   `UI_OPERATION_FLOAT_FIELD`, `UI_OPERATION_SECTION`). Lo slider o il campo in
   più non viene disegnato; la sezione in più resta aperta;
-- argomenti non validi di `ui_table` (`UI_OPERATION_TABLE`).
+- argomenti non validi di `ui_table` (`UI_OPERATION_TABLE`);
+- argomenti non validi di `ui_drag_float` (`UI_OPERATION_DRAG_FLOAT`).
 
 Un `false` di un widget può indicare semplicemente assenza di interazione;
 non costituisce da solo un errore. La diagnostica è persistente: dopo averla

@@ -224,6 +224,134 @@ bool ui_float_field(const char *id, Font *font, float x, float y,
                          value, min, max, NULL, 0, 0);
 }
 
+/* Glyph-free arrow pointing left (dir -1) or right (dir 1). */
+static void ui_drag_arrow(float cx, float cy, int dir, UIColor color) {
+  for (int k = 0; k < 4; ++k) {
+    float h = 2.0f * (4 - k);
+    ui_paint_draw_quad(cx + dir * (k * 1.5f - 3.0f), cy - h * .5f, 1.5f, h, color.r, color.g, color.b);
+  }
+}
+
+UIDragResult ui_drag_float(const char *id, Font *font, UIRect bounds, float *value,
+                           float min, float max, const UIDragFloatOptions *options) {
+  UIDragResult result = {0};
+  UIContext *ctx = ui_overlay_context();
+  UIDragFloatOptions opt = options ? *options : (UIDragFloatOptions){.decimals = -1};
+  if (!ui_valid_id(id) || !font || !value || !isfinite(*value) || !isfinite(min) || !isfinite(max) ||
+      min > max || !ui_layout_rect_valid(bounds) || !isfinite(opt.speed) || opt.speed < 0 ||
+      opt.decimals < -1 || opt.decimals > 9 || !isfinite(opt.text_scale) || opt.text_scale < 0) {
+    ui_report_error(ctx, UI_ERROR_ARGUMENT, UI_OPERATION_DRAG_FLOAT, ui_valid_id(id) ? id : NULL);
+    return result;
+  }
+  float scale = opt.text_scale > 0 ? opt.text_scale : 14.0f;
+  float range = max - min;
+  float speed = opt.speed > 0 ? opt.speed : (isfinite(range) ? fminf(1.0f, range / 400.0f) : 1.0f);
+  UIFloatFieldState *edit = ui_numeric_state(id);
+  UISliderState *drag = ui_slider_state(id);
+  if (!edit || !drag) return result;
+  UINavigationState *nav = ui_state_navigation(ctx);
+  UIFrameState *frame = ui_state_frame(ctx);
+
+  /* Text editing: the numeric field owns this frame entirely. */
+  if (edit->focused) {
+    drag->dragging = false;
+    result.changed = ui_number_field_format(id, font, bounds.x, bounds.y, bounds.w, bounds.h, scale,
+                                            value, min, max, NULL, 0, 0, opt.decimals);
+    result.editing = edit->focused;
+    return result;
+  }
+
+  bool allowed = ui_nav_allowed(ctx);
+  bool over = allowed && ui_pointer_hit(bounds.x, bounds.y, bounds.w, bounds.h);
+  if (over) frame->g_any_hover = true;
+  bool nav_focus = ui_nav_register(ctx, id, bounds, UI_NAV_NUMBER, true, over);
+
+  /* Left/Right step while focused; modifiers come with the key event. */
+  size_t count; InputKeyEvent *events = ui_frame_events(&count);
+  for (size_t i = 0; i < count && nav_focus && nav->nav_enabled; ++i) {
+    InputKeyEvent *e = &events[i];
+    if (e->consumed || e->kind != INPUT_KEY || (e->action != PLATFORM_PRESS && e->action != PLATFORM_REPEAT) ||
+        (e->key != PLATFORM_KEY_LEFT && e->key != PLATFORM_KEY_RIGHT) || !ui_nav_event(ctx, id, i)) continue;
+    e->consumed = true; nav->nav_keyboard = true;
+    float step = speed * 10.0f * ((e->mods & PLATFORM_MOD_SHIFT) ? .1f : 1.0f) *
+                 ((e->mods & PLATFORM_MOD_CONTROL) ? 10.0f : 1.0f);
+    float next = fmaxf(min, fminf(max, *value + (e->key == PLATFORM_KEY_RIGHT ? step : -step)));
+    if (next != *value) { *value = next; result.changed = true; }
+  }
+  /* Only Enter or typing opens the editor. nav_edit is not used: it is set by
+   * every focus change, and Tab must leave this field in drag mode. A typed
+   * character replaces the value instead of being appended to it. */
+  bool typed = false, open_editor = false;
+  if (nav_focus && nav->nav_enabled) {
+    open_editor = ui_nav_key(ctx, id, PLATFORM_KEY_ENTER, false) || ui_nav_key(ctx, id, PLATFORM_KEY_KP_ENTER, false);
+    for (size_t i = 0; i < count; ++i)
+      if (!events[i].consumed && events[i].kind == INPUT_CHARACTER && ui_nav_event(ctx, id, i)) typed = true;
+  }
+  if (open_editor || typed) {
+    drag->dragging = false;
+    edit->focused = true; edit->invalid = false; edit->original = *value;
+    if (typed) edit->buffer[0] = '\0';
+    else ui_format_float(edit->buffer, sizeof(edit->buffer), *value);
+    nav->nav_editor_finished = false;
+    result.changed |= ui_number_field_format(id, font, bounds.x, bounds.y, bounds.w, bounds.h, scale,
+                                             value, min, max, NULL, 0, 0, opt.decimals);
+    result.editing = edit->focused;
+    return result;
+  }
+
+  bool was_dragging = drag->dragging;
+  if (ui_pointer_drag(&drag->dragging, over, true)) {
+    drag->grab_offset = frame->g_mouse_x; drag->drag_value = *value; drag->drag_moved = false;
+  }
+  if (drag->dragging) {
+    if (!drag->drag_moved && fabsf(frame->g_mouse_x - drag->grab_offset) >= 3.0f) {
+      /* Rebase at the threshold so the value does not jump by 3 px. */
+      drag->drag_moved = true; drag->grab_offset = frame->g_mouse_x; result.drag_started = true;
+    }
+    if (drag->drag_moved) {
+      float next = drag->drag_value + (frame->g_mouse_x - drag->grab_offset) * speed;
+      next = fmaxf(min, fminf(max, next));
+      if (next != *value) { *value = next; result.changed = true; }
+    }
+  } else if (was_dragging) {
+    if (drag->drag_moved) result.drag_ended = true;
+    else if (over) {
+      /* A click without movement opens the text editor from the next frame. */
+      edit->focused = true; edit->invalid = false; edit->original = *value;
+      ui_format_float(edit->buffer, sizeof(edit->buffer), *value);
+      nav->nav_editor_finished = false;
+      result.editing = true;
+    }
+    drag->drag_moved = false;
+  }
+
+  UITheme theme = ui_get_theme();
+  bool active = drag->dragging && drag->drag_moved;
+  UIColor border = active ? theme.accent : theme.border;
+  UIColor fill = active || over ? theme.field_hover : theme.field;
+  float t = theme.border_thickness;
+  ui_paint_draw_quad(bounds.x - t, bounds.y - t, bounds.w + t * 2, bounds.h + t * 2, border.r, border.g, border.b);
+  ui_paint_draw_quad(bounds.x, bounds.y, bounds.w, bounds.h, fill.r, fill.g, fill.b);
+  if ((over || active) && bounds.w > 40) {
+    float cy = bounds.y + bounds.h * .5f;
+    ui_drag_arrow(bounds.x + 8, cy, -1, theme.text_muted);
+    ui_drag_arrow(bounds.x + bounds.w - 8, cy, 1, theme.text_muted);
+  }
+  char text[64];
+  if (opt.decimals >= 0) snprintf(text, sizeof(text), "%.*f", opt.decimals, (double)*value);
+  else ui_format_float(text, sizeof(text), *value);
+  float inset = theme.label_value_gap + 8, available = fmaxf(0, bounds.w - inset * 2);
+  if (available > 0 && ui_paint_text_clip_push(bounds.x + inset, bounds.y, available, bounds.h)) {
+    float width = ui_paint_measure_text_width(font, text, scale);
+    float x = bounds.x + inset + fmaxf(0, (available - width) * .5f);
+    ui_paint_draw_text_colored(font, text, x, bounds.y + (bounds.h + ui_paint_font_ascent(font, scale)) * .5f,
+                               scale, theme.text.r, theme.text.g, theme.text.b);
+    ui_paint_text_clip_pop();
+  }
+  ui_nav_ring(id, bounds);
+  return result;
+}
+
 void ui_release_stale_slider_drags(void) {
   UISlidersState *sliders_view=ui_state_sliders(ui_overlay_context());
 

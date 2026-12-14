@@ -294,6 +294,7 @@
   "tests/ui_text_edit_test.c",
   "tests/ui_text_editor_test.c",
   "tests/ui_table_test.c",
+  "tests/ui_drag_float_test.c",
   "tests/ui_modal_focus_test.c",
   "tests/utf8_editor_test.c",
   "tests/utf8_render_test.c",

@@ -319,6 +319,25 @@ bool ui_float_field(const char *id, Font *font, float x, float y,
                     float width, float height, float scale, float *value,
                     float min, float max);
 
+/* Draggable number: drag horizontally to change *value, click (no drag) or
+ * Enter/typing to edit it as text (same rules as ui_float_field: Enter
+ * confirms, Escape restores, a click elsewhere discards). Dragging starts past
+ * 3 px, is computed from the value at the press (no drift) and is clamped to
+ * [min,max]. With keyboard focus Left/Right step by speed*10 (Shift x0.1,
+ * Ctrl x10). The frame input carries no modifier state: pass a different
+ * speed while the host's own modifier is held for fine or coarse dragging.
+ * drag_started/drag_ended bracket one gesture (push one undo step at start);
+ * editing is true while the text editor is open. Invalid input reports
+ * UI_ERROR_ARGUMENT with UI_OPERATION_DRAG_FLOAT and draws nothing. */
+typedef struct {
+  float speed;      /* value per pixel; 0: (max-min)/400, at most 1 */
+  int decimals;     /* idle display; 0..9, or -1 for the shortest exact form */
+  float text_scale; /* 0: 14 */
+} UIDragFloatOptions;
+typedef struct { bool changed, drag_started, drag_ended, editing; } UIDragResult;
+UIDragResult ui_drag_float(const char *id, Font *font, UIRect bounds, float *value,
+                           float min, float max, const UIDragFloatOptions *options);
+
 typedef struct {
     float x, y, width, cursor_y, label_width, row_height, scale;
 } UIPropertyLayout;
@@ -393,6 +412,12 @@ void ui_property_note(UIPropertyLayout *layout, Font *font,
 bool ui_property_float(UIPropertyLayout *layout, const char *id,
                        Font *font, const char *label, float *value,
                        float min, float max);
+/* Property row with ui_drag_float; options may be NULL (text scale follows
+ * the layout). */
+UIDragResult ui_property_drag_float(UIPropertyLayout *layout, const char *id,
+                                   Font *font, const char *label, float *value,
+                                   float min, float max,
+                                   const UIDragFloatOptions *options);
 bool ui_property_int(UIPropertyLayout *layout, const char *id,
                      Font *font, const char *label, int *value, int min, int max);
 bool ui_property_vec2(UIPropertyLayout *layout, const char *id,

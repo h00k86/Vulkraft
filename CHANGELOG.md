@@ -1,5 +1,15 @@
 # Changelog UI Framework
 
+## Non rilasciato
+
+- Nuovo controllo `ui_drag_float` e riga `ui_property_drag_float`: si trascina
+  in orizzontale per cambiare il valore (soglia 3 px, senza deriva, limitato a
+  min/max), un clic o Invio aprono la modifica testuale, Sinistra/Destra fanno
+  un passo con Shift/Ctrl per passi fini o ampi. `drag_started`/`drag_ended`
+  delimitano un gesto per l'annullamento. Esempio "Esposizione" nella scena di
+  riferimento. Aggiunge `UI_OPERATION_DRAG_FLOAT` in coda all'enum degli
+  errori: ricompilare core e consumatori.
+
 ## UIFramework 0.10.0 / GraphicsApp 0.12.0
 
 Aggiunta pubblica: `ui_table` e `UI_OPERATION_TABLE` in coda a
